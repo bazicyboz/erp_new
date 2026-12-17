@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Company ERP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel 13 ERP for a 25-person technology company in the UAE, built to run on Hostinger shared hosting.
 
-## About Laravel
+**Phase 1 (this code): core app.** Sign-in, users, six roles with a permission matrix, departments and managers,
+company settings (TRN, emirate, MOHRE employer ID, WPS routing code), document numbering and an audit log.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Next phases:** 2 Accounting & VAT, 3 Sales & invoices, 4 Projects & timesheets, 5 Purchases & expenses, 6 HR & payroll.
+The modules show as "Phase N" in the menu until they are built. The full plan is in the "Company ERP on Laravel" doc.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.4 (8.3 minimum), Laravel 13, MySQL on the server, SQLite for local work and tests
+- Blade views with Tailwind CSS 4, built with Vite. **`public/build` is committed** because the server has no Node.
+- spatie/laravel-permission for roles and permissions
+- No Redis and no long-running workers: database queue, cache and sessions; cron runs the scheduler every minute
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Run it locally
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed            # roles, permissions, company record, numbering
+php artisan db:seed --class=DemoSeeder  # optional sample people; every password is "password"
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Sign in as `admin@example.com` / `password` with the demo data. Run the tests with `php artisan test`.
+After changing CSS or views, run `npm install && npm run build` and commit `public/build`.
 
-## Contributing
+## Deploy to Hostinger shared hosting
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. **hPanel > Advanced > PHP Configuration:** pick PHP 8.4.
+2. **hPanel > Databases > MySQL Databases:** create a database and user, and note the names and password.
+3. **Upload the code above `public_html`**, for example to `~/erp` (Git in hPanel, or `git clone` over SSH).
+4. Point the web root at the app's `public` folder. Over SSH:
+   ```bash
+   mv ~/domains/YOURDOMAIN/public_html ~/domains/YOURDOMAIN/public_html.old
+   ln -s ~/erp/public ~/domains/YOURDOMAIN/public_html
+   ```
+5. In `~/erp`, create `.env` from `.env.example` with `APP_ENV=production`, `APP_DEBUG=false`, your `APP_URL`,
+   `DB_CONNECTION=mysql` and the database details. Then run:
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   php artisan key:generate
+   php artisan migrate --force --seed
+   php artisan erp:make-admin you@yourcompany.ae "Your Name"   # prints a one-time password
+   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+6. **hPanel > Advanced > Cron Jobs:** every minute, run
+   `cd ~/erp && php artisan schedule:run >> /dev/null 2>&1`
+   This also works through queued jobs for up to 50 seconds each minute.
+7. **hPanel > Security > SSL:** turn on the free certificate and force HTTPS.
+8. Turn on hPanel backups, and add a nightly `mysqldump` cron if your plan has no daily backups.
 
-## Code of Conduct
+### Updating later
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
+  && php artisan migrate --force && php artisan optimize
+```
 
-## Security Vulnerabilities
+## Roles
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Role | Can do |
+|---|---|
+| Director | Everything. This role can't be edited, and the last active Director can't be removed. |
+| Finance | Accounts, VAT, invoices, purchases, approves expenses and payroll |
+| HR | Users and staff records, approves leave, prepares payroll |
+| Project Lead | Projects, approves timesheets, leave and expenses for their team |
+| Sales | Customers and invoices |
+| Staff | Own timesheet, leave and expense claims |
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Permissions live in `config/erp.php`. After adding new ones, run
+`php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Changes made on the Roles screen are kept.

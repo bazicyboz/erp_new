@@ -1,0 +1,109 @@
+<?php
+
+/*
+| ERP-wide settings: emirates, modules, permissions and the default roles.
+| Roles and permissions are synced into the database by RolesAndPermissionsSeeder,
+| so changes here take effect after `php artisan db:seed --class=RolesAndPermissionsSeeder`.
+*/
+
+return [
+
+    'emirates' => [
+        'Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah',
+    ],
+
+    // Modules in build order. "phase" matches the build plan doc.
+    'modules' => [
+        'projects' => ['label' => 'Projects & timesheets', 'phase' => 4, 'summary' => 'Projects, tasks, weekly timesheets with approval, billable hours and project profit.'],
+        'sales' => ['label' => 'Sales & invoices', 'phase' => 3, 'summary' => 'Customers, quotations, VAT invoices with QR-ready layout, credit notes and receivables.'],
+        'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'summary' => 'Suppliers, purchase orders with approval limits, bills, reverse-charge VAT and staff expense claims.'],
+        'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
+        'hr' => ['label' => 'HR & payroll', 'phase' => 6, 'summary' => 'Staff records, UAE leave rules, monthly payroll, WPS SIF file and end-of-service gratuity.'],
+    ],
+
+    // Permission groups shown on the roles screen.
+    'permissions' => [
+        'Administration' => [
+            'users.view' => 'See users',
+            'users.manage' => 'Add and change users',
+            'roles.view' => 'See roles',
+            'roles.manage' => 'Change roles and permissions',
+            'company.view' => 'See company settings',
+            'company.manage' => 'Change company settings and numbering',
+            'audit.view' => 'See the audit log',
+        ],
+        'Projects & timesheets' => [
+            'projects.view' => 'See projects',
+            'projects.manage' => 'Create and change projects',
+            'timesheets.submit' => 'Fill in own timesheet',
+            'timesheets.approve' => 'Approve timesheets',
+        ],
+        'Sales & invoices' => [
+            'customers.manage' => 'Add and change customers',
+            'invoices.view' => 'See invoices',
+            'invoices.create' => 'Create and send invoices',
+        ],
+        'Purchases & expenses' => [
+            'purchases.view' => 'See purchases',
+            'purchases.create' => 'Raise purchase orders and bills',
+            'purchases.approve' => 'Approve purchase orders',
+            'expenses.submit' => 'Submit own expense claims',
+            'expenses.approve' => 'Approve expense claims',
+        ],
+        'Accounting & VAT' => [
+            'accounting.view' => 'See accounts and reports',
+            'accounting.post' => 'Post journal entries',
+            'vat.file' => 'Prepare VAT returns',
+        ],
+        'HR & payroll' => [
+            'hr.view' => 'See staff records',
+            'hr.manage' => 'Change staff records',
+            'leave.request' => 'Request own leave',
+            'leave.approve' => 'Approve leave',
+            'payroll.run' => 'Prepare payroll',
+            'payroll.approve' => 'Approve payroll',
+        ],
+    ],
+
+    // Default roles. "*" means every permission. Director cannot be edited, so nobody can lock themselves out.
+    'roles' => [
+        'Director' => ['*'],
+        'Finance' => [
+            'users.view', 'company.view', 'audit.view',
+            'projects.view', 'customers.manage', 'invoices.view', 'invoices.create',
+            'purchases.view', 'purchases.create', 'expenses.approve', 'expenses.submit',
+            'accounting.view', 'accounting.post', 'vat.file',
+            'payroll.approve', 'leave.request', 'timesheets.submit',
+        ],
+        'HR' => [
+            'users.view', 'users.manage', 'company.view',
+            'hr.view', 'hr.manage', 'leave.approve', 'leave.request', 'payroll.run',
+            'expenses.submit', 'timesheets.submit',
+        ],
+        'Project Lead' => [
+            'projects.view', 'projects.manage', 'timesheets.submit', 'timesheets.approve',
+            'leave.approve', 'leave.request', 'expenses.approve', 'expenses.submit', 'invoices.view',
+        ],
+        'Sales' => [
+            'customers.manage', 'invoices.view', 'invoices.create', 'projects.view',
+            'timesheets.submit', 'leave.request', 'expenses.submit',
+        ],
+        'Staff' => [
+            'timesheets.submit', 'leave.request', 'expenses.submit',
+        ],
+    ],
+
+    'protected_role' => 'Director',
+
+    'number_series' => [
+        'sales_invoice' => ['label' => 'Sales invoice', 'prefix' => 'INV'],
+        'credit_note' => ['label' => 'Credit note', 'prefix' => 'CN'],
+        'quotation' => ['label' => 'Quotation', 'prefix' => 'QT'],
+        'purchase_order' => ['label' => 'Purchase order', 'prefix' => 'PO'],
+        'supplier_bill' => ['label' => 'Supplier bill', 'prefix' => 'BILL'],
+        'expense_claim' => ['label' => 'Expense claim', 'prefix' => 'EXP'],
+        'journal_entry' => ['label' => 'Journal entry', 'prefix' => 'JV'],
+        'payroll_run' => ['label' => 'Payroll run', 'prefix' => 'PAY'],
+        'employee' => ['label' => 'Employee code', 'prefix' => 'EMP', 'include_year' => false, 'padding' => 4],
+    ],
+];
