@@ -51,10 +51,12 @@
             <h2>Build plan</h2>
             <ul class="list">
                 <li><span><b>Phase 1</b> · Core: logins, roles, company setup</span><span class="tag ok">Ready</span></li>
+                @php($next = $modules->first(fn ($m) => ! isset($m['route'])))
                 @foreach ($modules as $key => $module)
+                    @php($state = isset($module['route']) ? 'Ready' : ($module === $next ? 'Next' : 'Planned'))
                     <li>
-                        <span><b>Phase {{ $module['phase'] }}</b> · <a href="{{ route('modules.show', $key) }}">{{ $module['label'] }}</a></span>
-                        <span class="tag {{ $loop->first ? 'red' : '' }}">{{ $loop->first ? 'Next' : 'Planned' }}</span>
+                        <span><b>Phase {{ $module['phase'] }}</b> · <a href="{{ isset($module['route']) ? route($module['route']) : route('modules.show', $key) }}">{{ $module['label'] }}</a></span>
+                        <span class="tag {{ ['Ready' => 'ok', 'Next' => 'red', 'Planned' => ''][$state] }}">{{ $state }}</span>
                     </li>
                 @endforeach
             </ul>

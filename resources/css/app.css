@@ -104,6 +104,27 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
 .auth .form { display: grid; place-items: center; padding: 32px; }
 .auth .form > div { width: min(400px, 100%); }
 
+/* Accounting */
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: -4px 0 20px; }
+.tabs a { padding: 10px 12px; text-decoration: none; font-weight: 600; font-size: 14px; color: var(--mute); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); border-color: var(--red); }
+td.nw, .nw { white-space: nowrap; }
+.money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.sum td { font-weight: 700; border-top: 2px solid var(--ink); }
+tr.sub td { font-weight: 600; background: #f4f6f7; }
+tr.head td { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); font-weight: 600; padding-top: 18px; }
+td.ind { padding-left: 22px; }
+.lines td { padding: 6px 4px; }
+.lines input, .lines select { min-height: 38px; font-size: 14px; }
+.lines input.amt { text-align: right; font-variant-numeric: tabular-nums; }
+.lines tr.vat td { color: var(--mute); font-size: 13px; }
+.totals { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; padding: 10px 4px; }
+.totals b { font-variant-numeric: tabular-nums; }
+.warn { background: #fff4e5; border: 1px solid #f0c27b; border-radius: 8px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+.box201 td:first-child { width: 56px; font-weight: 700; color: var(--mute); }
+textarea { font: 15px Inter, sans-serif; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+input[type=date] { font: 15px Inter, sans-serif; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); width: 100%; }
+
 @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; }
     .side { flex-direction: row; overflow-x: auto; padding: 10px; }

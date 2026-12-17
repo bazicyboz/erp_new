@@ -13,9 +13,15 @@
 
         <a class="nav {{ request()->routeIs('dashboard') ? 'on' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
         @foreach (config('erp.modules') as $key => $module)
-            <a class="nav {{ request()->is('modules/'.$key) ? 'on' : '' }}" href="{{ route('modules.show', $key) }}">
-                <span>{{ $module['label'] }}</span><span class="soon">Phase {{ $module['phase'] }}</span>
-            </a>
+            @if (isset($module['route']))
+                <a class="nav {{ request()->is($key, $key.'/*') ? 'on' : '' }}" href="{{ route($module['route']) }}">
+                    <span>{{ $module['label'] }}</span>
+                </a>
+            @else
+                <a class="nav {{ request()->is('modules/'.$key) ? 'on' : '' }}" href="{{ route('modules.show', $key) }}">
+                    <span>{{ $module['label'] }}</span><span class="soon">Phase {{ $module['phase'] }}</span>
+                </a>
+            @endif
         @endforeach
 
         @canany(['users.view', 'roles.view', 'company.view', 'audit.view'])
@@ -50,9 +56,9 @@
         @if (session('status'))
             <div class="flash" role="status">{{ session('status') }}</div>
         @endif
-        @if ($errors->has('role') || $errors->has('department'))
-            <div class="flash bad" role="alert">{{ $errors->first('role') ?: $errors->first('department') }}</div>
-        @endif
+        @foreach (['role', 'department', 'entry'] as $key)
+            @error($key)<div class="flash bad" role="alert">{{ $message }}</div>@enderror
+        @endforeach
         {{ $slot }}
     </main>
 </div>
