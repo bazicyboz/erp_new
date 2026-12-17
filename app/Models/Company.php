@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Company extends Model
 {
@@ -16,6 +17,7 @@ class Company extends Model
         return [
             'vat_registered' => 'boolean',
             'fiscal_year_start_month' => 'integer',
+            'books_locked_until' => 'date',
         ];
     }
 
@@ -24,6 +26,21 @@ class Company extends Model
     {
         return static::query()->oldest('id')->first()
             ?? static::create(['name' => config('app.name', 'Company')]);
+    }
+
+    /** Start of the financial year that contains the given date. */
+    public function fiscalYearStart(\DateTimeInterface|string|null $date = null): Carbon
+    {
+        $date = Carbon::parse($date ?? now($this->timezone))->startOfDay();
+        $start = $date->copy()->setDate($date->year, $this->fiscal_year_start_month, 1);
+
+        return $start->greaterThan($date) ? $start->subYear() : $start;
+    }
+
+    public function isLocked(\DateTimeInterface|string $date): bool
+    {
+        return $this->books_locked_until !== null
+            && Carbon::parse($date)->startOfDay()->lessThanOrEqualTo($this->books_locked_until);
     }
 
     /** Setup items still missing, used on the dashboard checklist. */

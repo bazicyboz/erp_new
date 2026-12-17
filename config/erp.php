@@ -17,7 +17,7 @@ return [
         'projects' => ['label' => 'Projects & timesheets', 'phase' => 4, 'summary' => 'Projects, tasks, weekly timesheets with approval, billable hours and project profit.'],
         'sales' => ['label' => 'Sales & invoices', 'phase' => 3, 'summary' => 'Customers, quotations, VAT invoices with QR-ready layout, credit notes and receivables.'],
         'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'summary' => 'Suppliers, purchase orders with approval limits, bills, reverse-charge VAT and staff expense claims.'],
-        'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
+        'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'route' => 'accounting.overview', 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
         'hr' => ['label' => 'HR & payroll', 'phase' => 6, 'summary' => 'Staff records, UAE leave rules, monthly payroll, WPS SIF file and end-of-service gratuity.'],
     ],
 
@@ -52,8 +52,8 @@ return [
         ],
         'Accounting & VAT' => [
             'accounting.view' => 'See accounts and reports',
-            'accounting.post' => 'Post journal entries',
-            'vat.file' => 'Prepare VAT returns',
+            'accounting.post' => 'Post journal entries and change accounts',
+            'vat.file' => 'File VAT returns and lock the books',
         ],
         'HR & payroll' => [
             'hr.view' => 'See staff records',

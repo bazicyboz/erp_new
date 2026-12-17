@@ -51,5 +51,8 @@ class DemoSeeder extends Seeder
         Department::where('name', 'Delivery')->update(['manager_id' => User::where('email', 'priya@example.com')->value('id')]);
         Department::where('name', 'Finance')->update(['manager_id' => User::where('email', 'sara@example.com')->value('id')]);
         User::where('email', 'arjun@example.com')->update(['is_active' => false]);
+
+        Company::current()->update(['vat_registered' => true, 'trn' => '100123456700003']);
+        $this->call(DemoAccountingSeeder::class);
     }
 }

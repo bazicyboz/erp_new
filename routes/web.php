@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\Accounting\AccountController;
+use App\Http\Controllers\Accounting\JournalEntryController;
+use App\Http\Controllers\Accounting\OverviewController;
+use App\Http\Controllers\Accounting\ReportController;
+use App\Http\Controllers\Accounting\SettingsController;
+use App\Http\Controllers\Accounting\VatReturnController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\DepartmentController;
@@ -25,6 +31,45 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/account', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/account/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    Route::prefix('accounting')->name('accounting.')->group(function () {
+        Route::middleware('permission:accounting.view')->group(function () {
+            Route::get('/', OverviewController::class)->name('overview');
+            Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+            Route::get('journals', [JournalEntryController::class, 'index'])->name('journals.index');
+            Route::get('reports/trial-balance', [ReportController::class, 'trialBalance'])->name('reports.trial-balance');
+            Route::get('reports/profit-and-loss', [ReportController::class, 'profitAndLoss'])->name('reports.profit-and-loss');
+            Route::get('reports/balance-sheet', [ReportController::class, 'balanceSheet'])->name('reports.balance-sheet');
+            Route::get('vat', [VatReturnController::class, 'index'])->name('vat.index');
+            Route::get('vat/export', [VatReturnController::class, 'export'])->name('vat.export');
+            Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
+        });
+
+        Route::middleware('permission:accounting.post')->group(function () {
+            Route::get('accounts/create', [AccountController::class, 'create'])->name('accounts.create');
+            Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
+            Route::get('accounts/{account}/edit', [AccountController::class, 'edit'])->name('accounts.edit');
+            Route::put('accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
+            Route::get('journals/create', [JournalEntryController::class, 'create'])->name('journals.create');
+            Route::post('journals', [JournalEntryController::class, 'store'])->name('journals.store');
+            Route::get('journals/{journal}/edit', [JournalEntryController::class, 'edit'])->name('journals.edit');
+            Route::put('journals/{journal}', [JournalEntryController::class, 'update'])->name('journals.update');
+            Route::delete('journals/{journal}', [JournalEntryController::class, 'destroy'])->name('journals.destroy');
+            Route::post('journals/{journal}/post', [JournalEntryController::class, 'post'])->name('journals.post');
+            Route::post('journals/{journal}/reverse', [JournalEntryController::class, 'reverse'])->name('journals.reverse');
+        });
+
+        Route::middleware('permission:vat.file')->group(function () {
+            Route::post('vat', [VatReturnController::class, 'store'])->name('vat.store');
+            Route::put('settings/lock', [SettingsController::class, 'lock'])->name('settings.lock');
+        });
+
+        // After the fixed paths above, so "create" isn't read as an id.
+        Route::middleware('permission:accounting.view')->group(function () {
+            Route::get('accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
+            Route::get('journals/{journal}', [JournalEntryController::class, 'show'])->name('journals.show');
+        });
+    });
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users', [UserController::class, 'index'])->middleware('permission:users.view')->name('users.index');
