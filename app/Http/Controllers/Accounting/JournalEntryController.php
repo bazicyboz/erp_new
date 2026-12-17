@@ -89,6 +89,9 @@ class JournalEntryController extends Controller
             'reverse_date' => ['required', 'date'],
             'reason' => ['nullable', 'string', 'max:150'],
         ]);
+        if ($journal->isFromSales()) {
+            throw ValidationException::withMessages(['entry' => 'This entry was made by Sales. Void the invoice or reverse the payment there, so both stay in step.']);
+        }
         $reversal = $this->ledger->reverse($journal, $data['reverse_date'], $request->user(), $data['reason'] ?? null);
 
         return redirect()->route('accounting.journals.show', $reversal)->with('status', "{$journal->number} reversed by {$reversal->number}.");

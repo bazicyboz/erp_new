@@ -9,7 +9,11 @@ company settings (TRN, emirate, MOHRE employer ID, WPS routing code), document n
 exempt, reverse charge), drafts and posting, reversals instead of edits, a lock date, profit & loss, balance sheet,
 trial balance, account ledgers and the VAT 201 return by emirate with a CSV download.
 
-**Next phases:** 3 Sales & invoices, 4 Projects & timesheets, 5 Purchases & expenses, 6 HR & payroll.
+**Phase 3: Sales & invoices.** Customers with TRN and place of supply, quotations that turn into invoices,
+UAE tax invoices you can print or save as PDF, credit notes, customer payments set against invoices, a statement
+per customer and an aged list of who owes what. Every invoice, credit note and payment posts to the books.
+
+**Next phases:** 4 Projects & timesheets, 5 Purchases & expenses, 6 HR & payroll.
 The modules show as "Phase N" in the menu until they are built. The full plan is in the "Company ERP on Laravel" doc.
 
 ## Stack
@@ -21,13 +25,16 @@ The modules show as "Phase N" in the menu until they are built. The full plan is
 
 ## Run it locally
 
+`.env.example` holds the live Hostinger settings. For your own computer, copy it and change five lines in `.env`:
+`APP_ENV=local`, `APP_DEBUG=true`, `APP_URL=http://localhost:8000`, `DB_CONNECTION=sqlite` and `SESSION_SECURE_COOKIE=false`.
+
 ```bash
 composer install
-cp .env.example .env
+cp .env.example .env                  # then change the five lines above
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed            # roles, permissions, company, numbering, chart of accounts, VAT codes
-php artisan db:seed --class=DemoSeeder  # optional sample people and Oct to Dec 2026 entries; every password is "password"
+php artisan db:seed --class=DemoSeeder  # optional sample people, customers, invoices and Oct to Dec 2026 entries; every password is "password"
 php artisan serve
 ```
 
@@ -36,35 +43,58 @@ After changing CSS or views, run `npm install && npm run build` and commit `publ
 
 ## Deploy to Hostinger shared hosting
 
-1. **hPanel > Advanced > PHP Configuration:** pick PHP 8.4.
-2. **hPanel > Databases > MySQL Databases:** create a database and user, and note the names and password.
-3. **Upload the code above `public_html`**, for example to `~/erp` (Git in hPanel, or `git clone` over SSH).
-4. Point the web root at the app's `public` folder. Over SSH:
+The live address is **https://erp.gulfitinnovations.com**, a subdomain on the gulfitinnovations.com Hostinger plan.
+The code sits outside the web folder, in `~/erp`, and only its `public` folder is served.
+
+1. **hPanel > Domains > Subdomains:** create `erp` on gulfitinnovations.com if it isn't there yet.
+2. **hPanel > Advanced > PHP Configuration:** pick PHP 8.4 for the subdomain.
+3. **hPanel > Databases > MySQL Databases:** create a database and a user. Keep the names and password for step 6.
+   They go only in `.env` on the server, never in this repository, which is public.
+4. **Get the code** over SSH:
    ```bash
-   mv ~/domains/YOURDOMAIN/public_html ~/domains/YOURDOMAIN/public_html.old
-   ln -s ~/erp/public ~/domains/YOURDOMAIN/public_html
+   cd ~ && git clone https://github.com/bazicyboz/erp_new.git erp
    ```
-5. In `~/erp`, create `.env` from `.env.example` with `APP_ENV=production`, `APP_DEBUG=false`, your `APP_URL`,
-   `DB_CONNECTION=mysql` and the database details. Then run:
+5. **Point the subdomain at `~/erp/public`.** First find the subdomain's web folder:
+   ```bash
+   ls -d ~/domains/erp.gulfitinnovations.com/public_html ~/domains/gulfitinnovations.com/public_html/erp 2>/dev/null
+   ```
+   Hostinger shows one of these two, depending on how the subdomain was made. Use the one it printed as `WEBROOT`:
+   ```bash
+   WEBROOT=~/domains/erp.gulfitinnovations.com/public_html   # or ~/domains/gulfitinnovations.com/public_html/erp
+   mv "$WEBROOT" "$WEBROOT.old"                               # keeps Hostinger's placeholder page, just in case
+   ln -s ~/erp/public "$WEBROOT"
+   ```
+6. **Settings:** `.env.example` already has the live address, production mode and MySQL on localhost.
+   ```bash
+   cd ~/erp && cp .env.example .env
+   nano .env    # fill in DB_DATABASE, DB_USERNAME and DB_PASSWORD="..." (password in double quotes)
+   chmod 600 .env
+   ```
+7. **Install and set up the database:**
    ```bash
    composer install --no-dev --optimize-autoloader
    php artisan key:generate
    php artisan migrate --force --seed
-   php artisan erp:make-admin you@yourcompany.ae "Your Name"   # prints a one-time password
-   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   php artisan erp:make-admin you@gulfitinnovations.com "Your Name"   # prints a one-time password
+   php artisan optimize
    ```
-6. **hPanel > Advanced > Cron Jobs:** every minute, run
+8. **hPanel > Advanced > Cron Jobs:** every minute, run
    `cd ~/erp && php artisan schedule:run >> /dev/null 2>&1`
    This also works through queued jobs for up to 50 seconds each minute.
-7. **hPanel > Security > SSL:** turn on the free certificate and force HTTPS.
-8. Turn on hPanel backups, and add a nightly `mysqldump` cron if your plan has no daily backups.
+9. **hPanel > Security > SSL:** turn on the free certificate for erp.gulfitinnovations.com and force HTTPS.
+   The app expects HTTPS: sign-in cookies are only sent over it.
+10. Turn on hPanel backups, and add a nightly `mysqldump` cron if your plan has no daily backups.
+11. **Company settings** in the app: legal name, TRN, emirate, and the bank details printed on invoices.
 
 ### Updating later
 
 ```bash
 cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
-  && php artisan migrate --force && php artisan optimize
+  && php artisan migrate --force && php artisan db:seed --force && php artisan optimize
 ```
+
+`db:seed` is safe to run again. It adds new permissions and document numbers, and never changes the chart of
+accounts or roles you edited.
 
 ## How the books work
 
@@ -79,16 +109,32 @@ cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
   VAT balances to 2210 VAT payable to FTA and locks the books to the end of the period.
 - The chart of accounts is only seeded into an empty table, so the accountant's changes are never overwritten.
 
+## How sales work
+
+- A draft invoice has no number and isn't in the books. **Issue** gives it the next `INV` number and posts it:
+  Accounts receivable is debited with the total, each line's income account is credited, and the VAT goes to
+  2200 with the place of supply (the customer's emirate) for box 1 of the VAT return.
+- Customers outside the UAE get zero-rated lines (`S-ZR`, box 4) unless you set another VAT code on the customer.
+- An issued invoice is never edited. A **credit note** takes back some or all of its lines and lowers both what the
+  customer owes and the VAT. An invoice with nothing paid or credited can be **voided**, which reverses its entry.
+- A **payment** debits the bank account it went into and credits Accounts receivable. It's set against invoices,
+  oldest first unless you choose. Reversing it (for a bounced cheque) reopens those invoices.
+- Entries made by Sales can't be reversed from the Accounting screens, so the two always agree.
+- Quotations don't touch the books. **Make an invoice** copies one into a draft invoice.
+- Printed invoices say "Tax Invoice" and carry both TRNs, the date, the place of supply, and VAT per line.
+  Use the browser's print dialog to save a PDF. FTA e-invoicing (due from July 2027) is a later phase.
+
 ## Roles
 
 | Role | Can do |
 |---|---|
 | Director | Everything. This role can't be edited, and the last active Director can't be removed. |
-| Finance | Accounts, VAT, invoices, purchases, approves expenses and payroll |
+| Finance | Accounts, VAT, invoices, credit notes, customer payments, purchases, approves expenses and payroll |
 | HR | Users and staff records, approves leave, prepares payroll |
 | Project Lead | Projects, approves timesheets, leave and expenses for their team |
-| Sales | Customers and invoices |
+| Sales | Customers, quotations, and creating and issuing invoices |
 | Staff | Own timesheet, leave and expense claims |
 
 Permissions live in `config/erp.php`. After adding new ones, run
-`php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Changes made on the Roles screen are kept.
+`php artisan db:seed --class=RolesAndPermissionsSeeder --force`. A new permission goes to the default roles that list
+it, once, when it first appears. Other changes made on the Roles screen are kept.

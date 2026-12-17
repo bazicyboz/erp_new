@@ -16,6 +16,13 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Sales\CreditNoteController;
+use App\Http\Controllers\Sales\CustomerController;
+use App\Http\Controllers\Sales\InvoiceController;
+use App\Http\Controllers\Sales\OverviewController as SalesOverviewController;
+use App\Http\Controllers\Sales\PaymentController;
+use App\Http\Controllers\Sales\QuotationController;
+use App\Http\Controllers\Sales\ReceivablesController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -68,6 +75,56 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::middleware('permission:accounting.view')->group(function () {
             Route::get('accounts/{account}', [AccountController::class, 'show'])->name('accounts.show');
             Route::get('journals/{journal}', [JournalEntryController::class, 'show'])->name('journals.show');
+        });
+    });
+
+    Route::prefix('sales')->name('sales.')->group(function () {
+        Route::middleware('permission:customers.manage')->group(function () {
+            Route::get('customers/create', [CustomerController::class, 'create'])->name('customers.create');
+            Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+            Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+            Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        });
+
+        Route::middleware('permission:invoices.create')->group(function () {
+            foreach (['invoices' => InvoiceController::class, 'quotations' => QuotationController::class] as $path => $controller) {
+                Route::get("$path/create", [$controller, 'create'])->name("$path.create");
+                Route::post($path, [$controller, 'store'])->name("$path.store");
+                Route::get("$path/{document}/edit", [$controller, 'edit'])->name("$path.edit");
+                Route::put("$path/{document}", [$controller, 'update'])->name("$path.update");
+                Route::delete("$path/{document}", [$controller, 'destroy'])->name("$path.destroy");
+            }
+            Route::post('invoices/{document}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
+            Route::post('invoices/{document}/sent', [InvoiceController::class, 'markSent'])->name('invoices.sent');
+            Route::post('quotations/{document}/status', [QuotationController::class, 'status'])->name('quotations.status');
+            Route::post('quotations/{document}/convert', [QuotationController::class, 'convert'])->name('quotations.convert');
+        });
+
+        Route::middleware('permission:invoices.void')->group(function () {
+            Route::post('invoices/{document}/void', [InvoiceController::class, 'void'])->name('invoices.void');
+            Route::get('invoices/{document}/credit', [InvoiceController::class, 'creditForm'])->name('invoices.credit');
+            Route::post('invoices/{document}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit.store');
+        });
+
+        Route::middleware('permission:payments.receive')->group(function () {
+            Route::get('payments/create', [PaymentController::class, 'create'])->name('payments.create');
+            Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
+            Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->name('payments.reverse');
+        });
+
+        // After the fixed paths above, so "create" isn't read as an id.
+        Route::middleware('permission:invoices.view')->group(function () {
+            Route::get('/', SalesOverviewController::class)->name('overview');
+            Route::get('receivables', ReceivablesController::class)->name('receivables');
+            Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+            foreach (['invoices' => InvoiceController::class, 'quotations' => QuotationController::class, 'credit-notes' => CreditNoteController::class] as $path => $controller) {
+                Route::get($path, [$controller, 'index'])->name("$path.index");
+                Route::get("$path/{document}", [$controller, 'show'])->name("$path.show");
+                Route::get("$path/{document}/print", [$controller, 'print'])->name("$path.print");
+            }
+            Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
         });
     });
 

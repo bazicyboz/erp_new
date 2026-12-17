@@ -52,6 +52,18 @@
                 <x-field name="mohre_employer_id" label="MOHRE employer ID" :value="$company->mohre_employer_id" inputmode="numeric" maxlength="13" hint="13 digits. Goes at the start of every salary file name." :disabled="!$canEdit" />
                 <x-field name="wps_bank_routing_code" label="Bank or exchange routing code" :value="$company->wps_bank_routing_code" inputmode="numeric" maxlength="9" hint="9 digits, from the bank that runs your WPS." :disabled="!$canEdit" />
             </section>
+            <section class="box grid" style="gap:14px">
+                <h2 style="margin:0">Printed on invoices</h2>
+                <label class="field"><span>How to pay</span>
+                    <textarea name="invoice_bank_details" rows="4" @disabled(!$canEdit) placeholder="Bank name&#10;Account name&#10;IBAN AE..">{{ old('invoice_bank_details', $company->invoice_bank_details) }}</textarea>
+                    <span class="hint">Bank, account name and IBAN, as customers should see them</span>
+                    @error('invoice_bank_details')<span class="error">{{ $message }}</span>@enderror
+                </label>
+                <label class="field"><span>Terms</span>
+                    <textarea name="invoice_terms" rows="3" @disabled(!$canEdit)>{{ old('invoice_terms', $company->invoice_terms) }}</textarea>
+                    @error('invoice_terms')<span class="error">{{ $message }}</span>@enderror
+                </label>
+            </section>
             @if ($canEdit)<div class="row"><button class="btn" type="submit">Save settings</button></div>@endif
         </div>
     </form>

@@ -15,7 +15,11 @@ class RolesAndPermissionsSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $all = collect(config('erp.permissions'))->flatMap(fn ($group) => array_keys($group))->values();
+        $new = [];
         foreach ($all as $name) {
+            if (! Permission::where('name', $name)->where('guard_name', 'web')->exists()) {
+                $new[] = $name;
+            }
             Permission::findOrCreate($name, 'web');
         }
 
@@ -26,6 +30,9 @@ class RolesAndPermissionsSeeder extends Seeder
                 $role->syncPermissions($all);
             } elseif ($role->permissions()->count() === 0) {
                 $role->syncPermissions($permissions);
+            } elseif ($added = array_values(array_intersect($new, $permissions))) {
+                // A permission added in an update goes to the default roles that list it, once, when it first appears.
+                $role->givePermissionTo($added);
             }
         }
 

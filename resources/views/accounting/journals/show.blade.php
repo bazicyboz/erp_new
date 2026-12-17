@@ -44,11 +44,11 @@
             <ul class="list">
                 <li><span>Created by</span><span>{{ $entry->creator?->name ?? 'System' }}, {{ $entry->created_at->timezone($company->timezone)->format('j M Y H:i') }}</span></li>
                 @if ($entry->posted_at)<li><span>Posted by</span><span>{{ $entry->poster?->name ?? 'System' }}, {{ $entry->posted_at->timezone($company->timezone)->format('j M Y H:i') }}</span></li>@endif
-                @if ($entry->source_type)<li><span>Made by the app from</span><span>{{ class_basename($entry->source_type) === 'VatReturn' ? 'VAT return' : class_basename($entry->source_type) }}</span></li>@endif
+                @if ($entry->source_type && ($source = $entry->sourceLink()))<li><span>Made by the app from</span><a href="{{ $source[1] }}">{{ $source[0] }}</a></li>@endif
             </ul>
         </section>
         @can('accounting.post')
-            @if ($entry->status === 'posted' && ! $entry->reversal_of_id)
+            @if ($entry->status === 'posted' && ! $entry->reversal_of_id && ! $entry->isFromSales())
                 <form method="POST" action="{{ route('accounting.journals.reverse', $entry) }}" class="box" onsubmit="return confirm('Post a reversing entry?')">
                     @csrf
                     <h2>Reverse this entry</h2>

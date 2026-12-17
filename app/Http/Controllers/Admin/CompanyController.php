@@ -36,6 +36,8 @@ class CompanyController extends Controller
             'vat_return_period' => ['required', Rule::in(['quarterly', 'monthly'])],
             'mohre_employer_id' => ['nullable', 'digits:13'],
             'wps_bank_routing_code' => ['nullable', 'digits:9'],
+            'invoice_bank_details' => ['nullable', 'string', 'max:500'],
+            'invoice_terms' => ['nullable', 'string', 'max:1000'],
         ], [
             'trn.digits' => 'The TRN is 15 digits, with no spaces.',
             'mohre_employer_id.digits' => 'The MOHRE employer ID is 13 digits. Add leading zeros if yours is shorter.',
