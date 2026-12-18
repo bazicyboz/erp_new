@@ -29,6 +29,7 @@ class ChartOfAccountsSeeder extends Seeder
         ['2010', 'Accounts payable', 'liability', 'payable', true],
         ['2100', 'Accrued expenses', 'liability', null, false],
         ['2110', 'Salaries payable', 'liability', null, true],
+        ['2120', 'Staff expense claims payable', 'liability', 'claims_payable', true],
         ['2200', 'VAT payable (output VAT)', 'liability', 'vat_output', true],
         ['2210', 'VAT payable to FTA', 'liability', 'vat_due', true],
         ['2300', 'End-of-service gratuity provision', 'liability', null, true],

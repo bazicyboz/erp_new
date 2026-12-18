@@ -24,6 +24,7 @@ class Account extends Model
         'cash' => 'Cash',
         'receivable' => 'Customers owe us',
         'payable' => 'We owe suppliers',
+        'claims_payable' => 'We owe staff for expenses',
         'vat_input' => 'VAT we can reclaim',
         'vat_output' => 'VAT we collected',
         'vat_due' => 'VAT owed to the FTA',

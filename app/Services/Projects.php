@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Account;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\ExpenseClaim;
 use App\Models\Project;
 use App\Models\ProjectTask;
+use App\Models\PurchaseDocument;
 use App\Models\SalesDocument;
 use App\Models\Timesheet;
 use App\Models\TimesheetEntry;
@@ -274,6 +276,9 @@ class Projects
             ->whereNotIn('status', ['draft', 'void'])->sum('subtotal');
         $credited = (int) SalesDocument::where('project_id', $project->id)->where('type', 'credit_note')->sum('subtotal');
         $revenue = $invoiced - $credited;
+        $bills = (int) PurchaseDocument::where('project_id', $project->id)->where('type', 'bill')->where('status', 'posted')->sum('subtotal');
+        $claims = (int) ExpenseClaim::where('project_id', $project->id)->whereIn('status', ['approved', 'paid'])->sum(DB::raw('total - vat_total'));
+        $otherCosts = $bills + $claims;
         $budgetMinutes = $project->budget_hours !== null ? (int) round(((float) $project->budget_hours) * 60) : null;
         $logged = (int) $all->sum('minutes');
 
@@ -286,8 +291,9 @@ class Projects
             'budget_used' => $budgetMinutes ? (int) round($logged * 100 / $budgetMinutes) : null,
             'revenue' => $revenue,
             'labour_cost' => $labour,
-            'profit' => $revenue - $labour,
-            'margin' => $revenue > 0 ? (int) round(($revenue - $labour) * 100 / $revenue) : null,
+            'other_costs' => $otherCosts,
+            'profit' => $revenue - $labour - $otherCosts,
+            'margin' => $revenue > 0 ? (int) round(($revenue - $labour - $otherCosts) * 100 / $revenue) : null,
             'unbilled' => $unbilled,
             'contract_left' => $project->billing_type === 'fixed' ? max(0, $project->contract_value - $revenue) : null,
             'costs_missing' => $approved->pluck('user_id')->unique()->contains(fn ($id) => ! ($costs[$id] ?? null)),

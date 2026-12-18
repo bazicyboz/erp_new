@@ -16,7 +16,7 @@ return [
     'modules' => [
         'projects' => ['label' => 'Projects & timesheets', 'phase' => 4, 'route' => 'projects.home', 'summary' => 'Projects, tasks, weekly timesheets with approval, billable hours and project profit.'],
         'sales' => ['label' => 'Sales & invoices', 'phase' => 3, 'route' => 'sales.overview', 'summary' => 'Customers, quotations, VAT invoices with QR-ready layout, credit notes and receivables.'],
-        'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'summary' => 'Suppliers, purchase orders with approval limits, bills, reverse-charge VAT and staff expense claims.'],
+        'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'route' => 'purchases.home', 'summary' => 'Suppliers, purchase orders with an approval limit, supplier bills with reverse-charge VAT, payments and staff expense claims.'],
         'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'route' => 'accounting.overview', 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
         'hr' => ['label' => 'HR & payroll', 'phase' => 6, 'summary' => 'Staff records, UAE leave rules, monthly payroll, WPS SIF file and end-of-service gratuity.'],
     ],
@@ -48,7 +48,8 @@ return [
         'Purchases & expenses' => [
             'purchases.view' => 'See purchases',
             'purchases.create' => 'Raise purchase orders and bills',
-            'purchases.approve' => 'Approve purchase orders',
+            'purchases.approve' => 'Approve purchase orders above the approval limit',
+            'payments.make' => 'Pay suppliers and expense claims',
             'expenses.submit' => 'Submit own expense claims',
             'expenses.approve' => 'Approve expense claims',
         ],
@@ -73,7 +74,7 @@ return [
         'Finance' => [
             'users.view', 'company.view', 'audit.view',
             'projects.view', 'customers.manage', 'invoices.view', 'invoices.create', 'invoices.void', 'payments.receive',
-            'purchases.view', 'purchases.create', 'expenses.approve', 'expenses.submit',
+            'purchases.view', 'purchases.create', 'payments.make', 'expenses.approve', 'expenses.submit',
             'accounting.view', 'accounting.post', 'vat.file',
             'payroll.approve', 'leave.request', 'timesheets.submit',
         ],
@@ -105,6 +106,7 @@ return [
         'project' => ['label' => 'Project', 'prefix' => 'PRJ', 'include_year' => false, 'padding' => 4],
         'purchase_order' => ['label' => 'Purchase order', 'prefix' => 'PO'],
         'supplier_bill' => ['label' => 'Supplier bill', 'prefix' => 'BILL'],
+        'supplier_payment' => ['label' => 'Supplier payment', 'prefix' => 'PV'],
         'expense_claim' => ['label' => 'Expense claim', 'prefix' => 'EXP'],
         'journal_entry' => ['label' => 'Journal entry', 'prefix' => 'JV'],
         'payroll_run' => ['label' => 'Payroll run', 'prefix' => 'PAY'],

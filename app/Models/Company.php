@@ -18,6 +18,7 @@ class Company extends Model
             'vat_registered' => 'boolean',
             'fiscal_year_start_month' => 'integer',
             'books_locked_until' => 'date',
+            'purchase_approval_limit' => 'integer',
         ];
     }
 

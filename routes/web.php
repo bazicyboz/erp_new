@@ -21,6 +21,13 @@ use App\Http\Controllers\Projects\HomeController as ProjectsHomeController;
 use App\Http\Controllers\Projects\HoursReportController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\TimesheetController;
+use App\Http\Controllers\Purchases\BillController;
+use App\Http\Controllers\Purchases\ExpenseController;
+use App\Http\Controllers\Purchases\HomeController as PurchasesHomeController;
+use App\Http\Controllers\Purchases\OrderController;
+use App\Http\Controllers\Purchases\PayablesController;
+use App\Http\Controllers\Purchases\PaymentController as SupplierPaymentController;
+use App\Http\Controllers\Purchases\SupplierController;
 use App\Http\Controllers\Sales\CreditNoteController;
 use App\Http\Controllers\Sales\CustomerController;
 use App\Http\Controllers\Sales\InvoiceController;
@@ -167,6 +174,78 @@ Route::middleware(['auth', 'active'])->group(function () {
             }
             Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
+        });
+    });
+
+    Route::prefix('purchases')->name('purchases.')->group(function () {
+        Route::get('/', PurchasesHomeController::class)->name('home');
+
+        // Expense claims: everyone with expenses.submit keeps their own.
+        Route::middleware('permission:expenses.submit')->group(function () {
+            Route::get('expenses', [ExpenseController::class, 'mine'])->name('expenses.mine');
+            Route::get('expenses/new', [ExpenseController::class, 'create'])->name('expenses.create');
+            Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+            Route::get('expenses/{claim}/edit', [ExpenseController::class, 'edit'])->whereNumber('claim')->name('expenses.edit');
+            Route::put('expenses/{claim}', [ExpenseController::class, 'update'])->whereNumber('claim')->name('expenses.update');
+            Route::delete('expenses/{claim}', [ExpenseController::class, 'destroy'])->whereNumber('claim')->name('expenses.destroy');
+            Route::post('expenses/{claim}/submit', [ExpenseController::class, 'submit'])->whereNumber('claim')->name('expenses.submit');
+            Route::post('expenses/{claim}/recall', [ExpenseController::class, 'recall'])->whereNumber('claim')->name('expenses.recall');
+        });
+        Route::middleware('permission:expenses.approve')->group(function () {
+            Route::get('expenses/approvals', [ExpenseController::class, 'approvals'])->name('expenses.approvals');
+            Route::post('expenses/{claim}/approve', [ExpenseController::class, 'approve'])->whereNumber('claim')->name('expenses.approve');
+            Route::post('expenses/{claim}/reject', [ExpenseController::class, 'reject'])->whereNumber('claim')->name('expenses.reject');
+        });
+        Route::middleware('permission:payments.make')->group(function () {
+            Route::get('expenses/to-pay', [ExpenseController::class, 'toPay'])->name('expenses.to-pay');
+            Route::post('expenses/pay', [ExpenseController::class, 'pay'])->name('expenses.pay');
+        });
+        // Owner, approvers and Finance; checked in the controller.
+        Route::get('expenses/{claim}', [ExpenseController::class, 'show'])->whereNumber('claim')->name('expenses.show');
+        Route::get('expenses/{claim}/receipts/{line}', [ExpenseController::class, 'receipt'])->whereNumber(['claim', 'line'])->name('expenses.receipt');
+
+        Route::middleware('permission:purchases.create')->group(function () {
+            Route::get('suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+            Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+            Route::get('suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+            Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+            foreach (['orders' => OrderController::class, 'bills' => BillController::class] as $path => $controller) {
+                Route::get("$path/create", [$controller, 'create'])->name("$path.create");
+                Route::post($path, [$controller, 'store'])->name("$path.store");
+                Route::get("$path/{document}/edit", [$controller, 'edit'])->name("$path.edit");
+                Route::put("$path/{document}", [$controller, 'update'])->name("$path.update");
+                Route::delete("$path/{document}", [$controller, 'destroy'])->name("$path.destroy");
+            }
+            Route::post('orders/{document}/submit', [OrderController::class, 'submit'])->name('orders.submit');
+            Route::post('orders/{document}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('orders/{document}/bill', [OrderController::class, 'makeBill'])->name('orders.bill');
+            Route::post('bills/{document}/post', [BillController::class, 'post'])->name('bills.post');
+            Route::post('bills/{document}/void', [BillController::class, 'void'])->name('bills.void');
+        });
+
+        Route::middleware('permission:purchases.approve')->group(function () {
+            Route::get('orders/approvals', [OrderController::class, 'approvals'])->name('orders.approvals');
+            Route::post('orders/{document}/approve', [OrderController::class, 'approve'])->name('orders.approve');
+            Route::post('orders/{document}/reject', [OrderController::class, 'reject'])->name('orders.reject');
+        });
+
+        Route::middleware('permission:payments.make')->group(function () {
+            Route::get('payments/create', [SupplierPaymentController::class, 'create'])->name('payments.create');
+            Route::post('payments', [SupplierPaymentController::class, 'store'])->name('payments.store');
+            Route::post('payments/{payment}/reverse', [SupplierPaymentController::class, 'reverse'])->name('payments.reverse');
+        });
+
+        // After the fixed paths above, so "create" isn't read as an id.
+        Route::middleware('permission:purchases.view')->group(function () {
+            Route::get('payables', PayablesController::class)->name('payables');
+            Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+            Route::get('suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+            foreach (['orders' => OrderController::class, 'bills' => BillController::class] as $path => $controller) {
+                Route::get($path, [$controller, 'index'])->name("$path.index");
+                Route::get("$path/{document}", [$controller, 'show'])->whereNumber('document')->name("$path.show");
+            }
+            Route::get('payments', [SupplierPaymentController::class, 'index'])->name('payments.index');
+            Route::get('payments/{payment}', [SupplierPaymentController::class, 'show'])->name('payments.show');
         });
     });
 

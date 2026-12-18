@@ -18,7 +18,12 @@ tasks, team members and their own hourly rates, a weekly timesheet for everyone,
 approved hours billed onto a draft invoice in one step, profit per project from invoices less labour cost, and
 an hours report by person and month.
 
-**Next phases:** 5 Purchases & expenses, 6 HR & payroll.
+**Phase 5: Purchases & expenses.** Suppliers, purchase orders with an approval limit, supplier bills with
+standard and reverse-charge VAT, supplier payments, an aged list of who we owe, and staff expense claims with
+receipt photos, approval and batch payment. Bills and approved claims can be set against a project, so its profit
+counts them.
+
+**Next phase:** 6 HR & payroll.
 The modules show as "Phase N" in the menu until they are built. The full plan is in the "Company ERP on Laravel" doc.
 
 ## Stack
@@ -98,8 +103,13 @@ cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
   && php artisan migrate --force && php artisan db:seed --force && php artisan optimize
 ```
 
-`db:seed` is safe to run again. It adds new permissions and document numbers (such as `PRJ` for projects), and
-never changes the chart of accounts or roles you edited.
+`db:seed` is safe to run again. It adds new permissions and document numbers (such as `PRJ` for projects, and
+`PV` for supplier payments with the new `payments.make` permission for Finance), and never changes the chart of
+accounts or roles you edited. The Phase 5 migration adds the account 2120 Staff expense claims payable if your
+chart doesn't have one.
+
+Expense claim receipts are kept in `storage/app/private/receipts`, outside `public_html`, so only signed-in people
+with the right permission can open them. Include that folder in your backups.
 
 ## How the books work
 
@@ -140,18 +150,38 @@ never changes the chart of accounts or roles you edited.
   invoice, one line per task and rate. The rate is the person's rate on the project, or else the project's rate.
   Deleting that draft or voiding the invoice frees the hours to be billed again.
 - Profit is invoices issued for the project (less credit notes, before VAT) minus approved hours times each
-  person's cost per hour, set on their user record. Fixed-price projects also show how much of the contract is left.
+  person's cost per hour, set on their user record, minus posted supplier bills and approved expense claims
+  set against the project (before VAT). Fixed-price projects also show how much of the contract is left.
 - Hours don't post to the books. Labour cost already reaches them through payroll, so the project view is for
   management only.
+
+## How purchases and expenses work
+
+- **Purchase orders** don't touch the books. Sending one for approval approves it straight away when it's within
+  the limit (AED 5,000 before VAT by default, set under Company settings). Larger orders wait for someone with
+  approval rights, who approves or sends it back with a note. Nobody approves their own order except the Director.
+  **Enter the bill** turns an approved order into a draft bill.
+- **Bills** need the supplier's invoice number, and the same number can't be entered twice for one supplier.
+  Posting debits each line's account, puts the VAT in VAT recoverable and credits Accounts payable for the total.
+  A posted bill can't be edited. Void it (once any payment on it is reversed) and enter it again. Credit notes
+  from suppliers aren't built yet: void and re-enter the bill, or post the credit in Accounting.
+- **Reverse charge** (P-RC) is for services bought from abroad. The supplier is owed the net only, and the VAT goes
+  on the return in box 3 and box 10, so it cancels out. Suppliers outside the UAE get P-RC on new lines by default,
+  UAE suppliers with a TRN get 5%, and others get out of scope.
+- **Payments** record money already paid from the bank. They don't send money. A payment is set against bills,
+  the ones due first unless you split it yourself, and can be reversed if it bounced.
+- **Expense claims**: each line is one receipt with the total paid. Lines with VAT need a receipt photo or PDF, and
+  the VAT is worked out from the total. Approving a claim posts it to the books, owed to the person under Staff
+  expense claims payable. Finance then ticks approved claims and records one payment for them all.
 
 ## Roles
 
 | Role | Can do |
 |---|---|
-| Director | Everything. This role can't be edited, and the last active Director can't be removed. |
-| Finance | Accounts, VAT, invoices, credit notes, customer payments, purchases, approves expenses and payroll |
+| Director | Everything, including approving purchase orders above the limit. This role can't be edited, and the last active Director can't be removed. |
+| Finance | Accounts, VAT, invoices, credit notes, customer payments, supplier bills and orders, pays suppliers and expense claims, approves expenses and payroll |
 | HR | Users and staff records, approves leave, prepares payroll |
-| Project Lead | Projects, tasks and teams, approves timesheets, leave and expenses for their team |
+| Project Lead | Projects, tasks and teams, approves timesheets, leave and expense claims |
 | Sales | Customers, quotations, and creating and issuing invoices |
 | Staff | Own timesheet, leave and expense claims |
 

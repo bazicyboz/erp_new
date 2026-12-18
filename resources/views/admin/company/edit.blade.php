@@ -48,6 +48,10 @@
                 <div class="note">Currency: {{ $company->base_currency }} · Time zone: {{ $company->timezone }}</div>
             </section>
             <section class="box grid" style="gap:14px">
+                <h2 style="margin:0">Purchases</h2>
+                <x-field name="purchase_approval_limit" label="Approval limit for purchase orders (AED, before VAT)" :value="($company->purchase_approval_limit ?? 500000) === 0 ? '0' : \App\Support\Money::input($company->purchase_approval_limit ?? 500000)" inputmode="decimal" hint="Orders up to this amount are approved when sent. Larger ones need someone with approval rights. 0 means every order needs approval." :disabled="!$canEdit" />
+            </section>
+            <section class="box grid" style="gap:14px">
                 <h2 style="margin:0">Payroll (WPS)</h2>
                 <x-field name="mohre_employer_id" label="MOHRE employer ID" :value="$company->mohre_employer_id" inputmode="numeric" maxlength="13" hint="13 digits. Goes at the start of every salary file name." :disabled="!$canEdit" />
                 <x-field name="wps_bank_routing_code" label="Bank or exchange routing code" :value="$company->wps_bank_routing_code" inputmode="numeric" maxlength="9" hint="9 digits, from the bank that runs your WPS." :disabled="!$canEdit" />
