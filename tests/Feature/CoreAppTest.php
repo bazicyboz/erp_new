@@ -83,10 +83,11 @@ class CoreAppTest extends TestCase
         Department::create(['name' => 'Delivery']);
 
         foreach (['/', '/account', '/admin/users', '/admin/users/create', '/admin/roles', '/admin/company',
-            '/admin/departments', '/admin/numbering', '/admin/audit', '/modules/sales', '/modules/hr'] as $url) {
+            '/admin/departments', '/admin/numbering', '/admin/audit'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/admin/roles/'.Role::findByName('Finance')->id.'/edit')->assertOk();
+        $this->get('/modules/sales')->assertRedirect(route('sales.overview'));
         $this->get('/modules/nope')->assertNotFound();
     }
 

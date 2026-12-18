@@ -52,7 +52,14 @@ class DemoSeeder extends Seeder
         Department::where('name', 'Finance')->update(['manager_id' => User::where('email', 'sara@example.com')->value('id')]);
         User::where('email', 'arjun@example.com')->update(['is_active' => false]);
 
-        Company::current()->update(['vat_registered' => true, 'trn' => '100123456700003']);
+        Company::current()->update([
+            'vat_registered' => true, 'trn' => '100123456700003', 'phone' => '+971 4 000 0000',
+            'invoice_bank_details' => "Example Bank PJSC, Business Bay branch\nAccount name: Example Technology LLC\nIBAN: AE00 0000 0000 0000 0000 000 (sample)",
+            'invoice_terms' => 'Please quote the invoice number with your payment. Late payments may pause ongoing work.',
+        ]);
         $this->call(DemoAccountingSeeder::class);
+        $this->call(DemoProjectsSeeder::class);
+        $this->call(DemoPurchasesSeeder::class);
+        $this->call(DemoHrSeeder::class);
     }
 }

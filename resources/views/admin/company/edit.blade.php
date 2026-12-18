@@ -48,9 +48,32 @@
                 <div class="note">Currency: {{ $company->base_currency }} · Time zone: {{ $company->timezone }}</div>
             </section>
             <section class="box grid" style="gap:14px">
-                <h2 style="margin:0">Payroll (WPS)</h2>
+                <h2 style="margin:0">Purchases</h2>
+                <x-field name="purchase_approval_limit" label="Approval limit for purchase orders (AED, before VAT)" :value="($company->purchase_approval_limit ?? 500000) === 0 ? '0' : \App\Support\Money::input($company->purchase_approval_limit ?? 500000)" inputmode="decimal" hint="Orders up to this amount are approved when sent. Larger ones need someone with approval rights. 0 means every order needs approval." :disabled="!$canEdit" />
+            </section>
+            <section class="box grid" style="gap:14px">
+                <h2 style="margin:0">Payroll and leave</h2>
                 <x-field name="mohre_employer_id" label="MOHRE employer ID" :value="$company->mohre_employer_id" inputmode="numeric" maxlength="13" hint="13 digits. Goes at the start of every salary file name." :disabled="!$canEdit" />
                 <x-field name="wps_bank_routing_code" label="Bank or exchange routing code" :value="$company->wps_bank_routing_code" inputmode="numeric" maxlength="9" hint="9 digits, from the bank that runs your WPS." :disabled="!$canEdit" />
+                <label class="field"><span>Count leave days as</span>
+                    <select name="leave_day_basis" @disabled(!$canEdit)>
+                        <option value="calendar" @selected(old('leave_day_basis', $company->leave_day_basis) === 'calendar')>Calendar days, as the Labour Law does (30 a year)</option>
+                        <option value="working" @selected(old('leave_day_basis', $company->leave_day_basis) === 'working')>Working days, Monday to Friday without holidays</option>
+                    </select>
+                    <span class="hint">Changes how new leave requests are counted. If you pick working days, staff contracts usually give 22 or more working days a year.</span>
+                </label>
+            </section>
+            <section class="box grid" style="gap:14px">
+                <h2 style="margin:0">Printed on invoices</h2>
+                <label class="field"><span>How to pay</span>
+                    <textarea name="invoice_bank_details" rows="4" @disabled(!$canEdit) placeholder="Bank name&#10;Account name&#10;IBAN AE..">{{ old('invoice_bank_details', $company->invoice_bank_details) }}</textarea>
+                    <span class="hint">Bank, account name and IBAN, as customers should see them</span>
+                    @error('invoice_bank_details')<span class="error">{{ $message }}</span>@enderror
+                </label>
+                <label class="field"><span>Terms</span>
+                    <textarea name="invoice_terms" rows="3" @disabled(!$canEdit)>{{ old('invoice_terms', $company->invoice_terms) }}</textarea>
+                    @error('invoice_terms')<span class="error">{{ $message }}</span>@enderror
+                </label>
             </section>
             @if ($canEdit)<div class="row"><button class="btn" type="submit">Save settings</button></div>@endif
         </div>

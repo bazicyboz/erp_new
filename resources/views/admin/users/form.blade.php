@@ -18,7 +18,10 @@
                 <x-field name="employee_code" label="Employee code" :value="$user->employee_code" placeholder="EMP-0001" />
                 <x-field name="phone" label="Phone" :value="$user->phone" />
             </div>
-            <x-field name="job_title" label="Job title" :value="$user->job_title" />
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+                <x-field name="job_title" label="Job title" :value="$user->job_title" />
+                <x-field name="hourly_cost" label="Cost per hour (AED)" inputmode="decimal" :value="$user->hourly_cost ? \App\Support\Money::input($user->hourly_cost) : null" hint="Salary and costs per working hour, for project profit" />
+            </div>
             <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
                 <label class="field"><span>Department</span>
                     <select name="department_id">

@@ -1,0 +1,159 @@
+@php
+    $label = $type === 'bill' ? 'bill' : 'purchase order';
+    $title = $doc->exists ? 'Edit '.$doc->displayNumber() : 'New '.$label;
+@endphp
+<x-app-layout :title="$title">
+    <div class="top">
+        <div><h1>{{ $title }}</h1>
+        <div class="note">Prices are before VAT. For a supplier abroad, use P-RC: you account for the VAT yourself and don't pay it to them.</div></div>
+    </div>
+    <x-purchases-tabs />
+
+    @if ($errors->any())
+        <div class="flash bad" role="alert">@foreach (collect($errors->all())->unique()->take(5) as $msg)<div>{{ $msg }}</div>@endforeach</div>
+    @endif
+    @if ($doc->review_note && $doc->status === 'draft')
+        <div class="warn">Sent back: {{ $doc->review_note }}</div>
+    @endif
+    @if ($suppliers->isEmpty())
+        <div class="warn">Add a supplier first. <a href="{{ route('purchases.suppliers.create') }}">New supplier</a></div>
+    @endif
+
+    <form method="POST" action="{{ $doc->exists ? route($routes.'.update', $doc) : route($routes.'.store') }}" id="doc">
+        @csrf
+        @if ($doc->exists) @method('PUT') @endif
+        <div class="box grid g3" style="margin-bottom:14px">
+            <label class="field"><span>Supplier</span>
+                <select name="supplier_id" id="supplier" required>
+                    <option value=""></option>
+                    @foreach ($suppliers as $s)<option value="{{ $s->id }}" data-tax="{{ $s->suggestedTaxCodeId() }}" data-account="{{ $s->default_account_id }}" @selected((string) old('supplier_id', $doc->supplier_id) === (string) $s->id)>{{ $s->name }}</option>@endforeach
+                </select>
+                @error('supplier_id')<span class="error">{{ $message }}</span>@enderror
+            </label>
+            @if ($type === 'bill')
+                <x-field name="supplier_reference" label="Supplier's invoice number" :value="$doc->supplier_reference" hint="Needed to post. Stops the same invoice being entered twice" />
+                <x-field name="issue_date" label="Invoice date" type="date" :value="optional($doc->issue_date)->toDateString()" required />
+                <x-field name="due_date" label="Due date (optional)" type="date" :value="optional($doc->due_date)->toDateString()" hint="Left empty, it follows the supplier's payment terms" />
+            @else
+                <x-field name="issue_date" label="Order date" type="date" :value="optional($doc->issue_date)->toDateString()" required />
+                <x-field name="expected_date" label="Expected by (optional)" type="date" :value="optional($doc->expected_date)->toDateString()" />
+                <x-field name="supplier_reference" label="Supplier's quote number (optional)" :value="$doc->supplier_reference" />
+            @endif
+            @if ($projects->isNotEmpty())
+                <label class="field"><span>Project (optional)</span>
+                    <select name="project_id">
+                        <option value="">No project</option>
+                        @foreach ($projects as $p)<option value="{{ $p->id }}" @selected((string) old('project_id', $doc->project_id) === (string) $p->id)>{{ $p->code }} · {{ $p->name }}</option>@endforeach
+                    </select>
+                    <span class="hint">Counts this cost against the project's profit</span>
+                    @error('project_id')<span class="error">{{ $message }}</span>@enderror
+                </label>
+            @endif
+        </div>
+
+        <section class="box scroll">
+            <table class="lines">
+                <thead><tr><th style="min-width:240px">Description</th><th class="n" style="width:90px">Qty</th><th class="n" style="width:130px">Unit price</th><th style="min-width:190px">Account</th><th style="min-width:130px">VAT</th><th class="n" style="width:120px">Amount</th><th></th></tr></thead>
+                <tbody id="rows">
+                @foreach ($lines as $i => $l)
+                    <tr data-row>
+                        <td><input type="text" name="lines[{{ $i }}][description]" value="{{ $l['description'] ?? '' }}" aria-label="Description, line {{ $i + 1 }}"></td>
+                        <td><input type="text" inputmode="decimal" class="amt" name="lines[{{ $i }}][quantity]" value="{{ $l['quantity'] ?? '1' }}" aria-label="Quantity, line {{ $i + 1 }}" data-qty></td>
+                        <td><input type="text" inputmode="decimal" class="amt" name="lines[{{ $i }}][unit_price]" value="{{ $l['unit_price'] ?? '' }}" aria-label="Unit price, line {{ $i + 1 }}" data-price></td>
+                        <td><select name="lines[{{ $i }}][account_id]" aria-label="Account, line {{ $i + 1 }}" data-account>
+                            @foreach ($accounts as $a)<option value="{{ $a->id }}" @selected((string) ($l['account_id'] ?? '') === (string) $a->id)>{{ $a->label() }}</option>@endforeach
+                        </select></td>
+                        <td><select name="lines[{{ $i }}][tax_code_id]" aria-label="VAT, line {{ $i + 1 }}" data-tax>
+                            <option value="" data-rate="0">No VAT</option>
+                            @foreach ($taxCodes as $t)<option value="{{ $t->id }}" data-rate="{{ $t->rate_bp }}" data-rc="{{ $t->kind === 'reverse_charge' ? 1 : 0 }}" @selected((string) ($l['tax_code_id'] ?? '') === (string) $t->id)>{{ $t->code }} · {{ $t->ratePercent() }}</option>@endforeach
+                        </select></td>
+                        <td class="n money" data-net>0.00</td>
+                        <td><button type="button" class="btn small ghost" data-remove aria-label="Remove line {{ $i + 1 }}">✕</button></td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            <div class="row" style="justify-content:space-between;margin-top:8px">
+                <button type="button" class="btn small ghost" id="add">Add line</button>
+                <div class="totals" aria-live="polite">
+                    <span>Before VAT <b id="tnet">0.00</b></span>
+                    <span>VAT <b id="tvat">0.00</b></span>
+                    <span id="rcwrap" hidden>Reverse charge VAT <b id="trc">0.00</b></span>
+                    <span>To pay AED <b id="ttot">0.00</b></span>
+                </div>
+            </div>
+            <p class="note" style="margin:4px 0 0">For a discount, add a line with a minus price, like -500.</p>
+        </section>
+
+        <section class="box" style="margin-top:14px">
+            <label class="field"><span>Notes (optional)</span><textarea name="notes" rows="3">{{ old('notes', $doc->notes) }}</textarea></label>
+        </section>
+
+        <div class="row" style="margin-top:16px">
+            <button class="btn ghost" type="submit" name="action" value="draft">Save as draft</button>
+            @if ($type === 'bill')
+                <button class="btn" type="submit" name="action" value="post" onclick="return confirm('Post this bill? It gets the next number and is posted to the books. After that it can only be voided.')">Save and post</button>
+            @else
+                <button class="btn" type="submit" name="action" value="submit">Save and send for approval</button>
+            @endif
+            <a class="btn ghost" href="{{ $doc->exists ? route($routes.'.show', $doc) : route($routes.'.index') }}">Cancel</a>
+        </div>
+        @if ($type === 'order')<p class="note">Orders up to <x-aed :fils="$limit" /> before VAT are approved straight away.</p>@endif
+    </form>
+
+    <script>
+    (() => {
+        const rows = document.getElementById('rows');
+        const fils = v => { v = (v || '').replace(/[ ,]/g, ''); const m = v.match(/^(-)?(\d+)(?:\.(\d{0,2}))?$/); if (!m) return 0; const f = +m[2] * 100 + +((m[3] || '') + '00').slice(0, 2); return m[1] ? -f : f; };
+        const milli = v => { v = (v || '').replace(/[ ,]/g, ''); const m = v.match(/^(\d+)(?:\.(\d{0,3}))?$/); return m ? +m[1] * 1000 + +((m[2] || '') + '000').slice(0, 3) : 0; };
+        const round = (x, d) => (x < 0 ? -1 : 1) * Math.floor((Math.abs(x) + d / 2) / d);
+        const fmt = f => (f < 0 ? '-' : '') + (Math.abs(f) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        function recalc() {
+            let net = 0, vat = 0, rc = 0;
+            rows.querySelectorAll('[data-row]').forEach(tr => {
+                const n = round(milli(tr.querySelector('[data-qty]').value || '1') * fils(tr.querySelector('[data-price]').value), 1000);
+                const opt = tr.querySelector('[data-tax]').selectedOptions[0];
+                const v = round(n * +(opt?.dataset.rate || 0), 10000);
+                tr.querySelector('[data-net]').textContent = fmt(n);
+                net += n;
+                if (opt?.dataset.rc === '1') rc += v; else vat += v;
+            });
+            document.getElementById('tnet').textContent = fmt(net);
+            document.getElementById('tvat').textContent = fmt(vat);
+            document.getElementById('trc').textContent = fmt(rc);
+            document.getElementById('rcwrap').hidden = rc === 0;
+            document.getElementById('ttot').textContent = fmt(net + vat);
+        }
+        function renumber() {
+            rows.querySelectorAll('[data-row]').forEach((tr, i) => tr.querySelectorAll('[name]').forEach(el => {
+                el.name = el.name.replace(/lines\[\d+\]/, `lines[${i}]`);
+                el.setAttribute('aria-label', el.getAttribute('aria-label').replace(/line \d+/, `line ${i + 1}`));
+            }));
+        }
+        rows.addEventListener('input', recalc);
+        rows.addEventListener('change', recalc);
+        rows.addEventListener('click', e => {
+            if (!e.target.matches('[data-remove]')) return;
+            if (rows.querySelectorAll('[data-row]').length > 1) { e.target.closest('tr').remove(); renumber(); recalc(); }
+        });
+        document.getElementById('add').addEventListener('click', () => {
+            const src = rows.querySelector('[data-row]:last-child');
+            const tr = src.cloneNode(true);
+            tr.querySelectorAll('input').forEach(i => i.value = i.matches('[data-qty]') ? '1' : '');
+            tr.querySelectorAll('select').forEach((s, k) => s.value = src.querySelectorAll('select')[k].value);
+            rows.appendChild(tr); renumber(); recalc();
+        });
+        // A new supplier brings their usual account and VAT code to lines that are still empty.
+        document.getElementById('supplier').addEventListener('change', e => {
+            const { tax, account } = e.target.selectedOptions[0]?.dataset || {};
+            rows.querySelectorAll('[data-row]').forEach(tr => {
+                if (tr.querySelector('[data-price]').value) return;
+                if (tax) tr.querySelector('[data-tax]').value = tax;
+                if (account) tr.querySelector('[data-account]').value = account;
+            });
+            recalc();
+        });
+        recalc();
+    })();
+    </script>
+</x-app-layout>

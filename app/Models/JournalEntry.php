@@ -57,6 +57,27 @@ class JournalEntry extends Model
         return $query->whereIn('status', ['posted', 'reversed']);
     }
 
+    /** Entries posted by an invoice, credit note or customer payment are undone from Sales, not here. */
+    public function isFromSales(): bool
+    {
+        return in_array($this->source_type, [SalesDocument::class, CustomerPayment::class], true);
+    }
+
+    /** Where the app-made entry came from, for a link on the entry's screen. */
+    public function sourceLink(): ?array
+    {
+        $source = $this->source;
+
+        return match (true) {
+            $source instanceof SalesDocument => [$source->typeLabel().' '.$source->displayNumber(), route(match ($source->type) {
+                'invoice' => 'sales.invoices.show', 'credit_note' => 'sales.credit-notes.show', default => 'sales.quotations.show',
+            }, $source)],
+            $source instanceof CustomerPayment => ['Customer payment '.$source->number, route('sales.payments.show', $source)],
+            $source instanceof VatReturn => ['VAT return', route('accounting.vat.index')],
+            default => null,
+        };
+    }
+
     public function isDraft(): bool
     {
         return $this->status === 'draft';
