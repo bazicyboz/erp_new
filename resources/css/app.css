@@ -72,6 +72,7 @@ td.c, th.c { text-align: center; }
 .tag.red { background: var(--red); color: #fff; }
 .tag.ok { background: var(--ok); color: #fff; }
 .tag.dark { background: var(--ink); color: #fff; }
+.tag.warn { background: #fff4e5; color: #7a4b00; box-shadow: inset 0 0 0 1px #f0c27b; }
 
 .btn { font: 600 14px Inter, sans-serif; min-height: 42px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .btn.ghost { background: transparent; color: var(--ink); }

@@ -1,6 +1,6 @@
 <x-app-layout title="Projects">
     <div class="top">
-        <div><h1>Projects</h1><div class="note">Hours, income and labour cost from approved time · AED before VAT</div></div>
+        <div><h1>Projects</h1><div class="note">Hours, income and labour cost from approved time. Profit also takes off bills and expense claims charged to a project. AED before VAT</div></div>
         @can('projects.manage')<a class="btn" href="{{ route('projects.create') }}">New project</a>@endcan
     </div>
     <x-projects-tabs />

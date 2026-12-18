@@ -59,5 +59,7 @@ class DemoSeeder extends Seeder
         ]);
         $this->call(DemoAccountingSeeder::class);
         $this->call(DemoProjectsSeeder::class);
+        $this->call(DemoPurchasesSeeder::class);
+        $this->call(DemoHrSeeder::class);
     }
 }

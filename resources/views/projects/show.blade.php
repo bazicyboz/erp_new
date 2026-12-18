@@ -30,7 +30,8 @@
         </div>
         <div class="box kpi"><div class="l">Invoiced</div><div class="big"><x-aed :fils="$stats['revenue']" /></div>
             <div class="d">@if ($stats['contract_left'] !== null)<x-aed :fils="$stats['contract_left']" /> of the fixed price left to invoice @else Before VAT, less credit notes @endif</div></div>
-        <div class="box kpi"><div class="l">Labour cost</div><div class="big"><x-aed :fils="$stats['labour_cost']" /></div><div class="d">{{ $H($stats['approved_minutes']) }} approved hours</div></div>
+        <div class="box kpi"><div class="l">Costs</div><div class="big"><x-aed :fils="$stats['labour_cost'] + $stats['other_costs']" /></div>
+            <div class="d">Labour <x-aed :fils="$stats['labour_cost']" /> for {{ $H($stats['approved_minutes']) }} h @if ($stats['other_costs'])· bills and expenses <x-aed :fils="$stats['other_costs']" />@endif</div></div>
         @if ($project->isBillable())
             <div class="box kpi"><div class="l">Profit so far</div><div class="big {{ $stats['profit'] < 0 ? 'dn' : '' }}"><x-aed :fils="$stats['profit']" /></div>
                 <div class="d">@if ($stats['margin'] !== null){{ $stats['margin'] }}% margin · @endif<x-aed :fils="$stats['unbilled']" /> ready to bill</div></div>
