@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -111,6 +112,11 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:190', Rule::unique('users')->ignore($user)],
             'employee_code' => ['nullable', 'string', 'max:20', Rule::unique('users')->ignore($user)],
             'job_title' => ['nullable', 'string', 'max:100'],
+            'hourly_cost' => ['nullable', 'string', 'max:20', function ($attr, $value, $fail) {
+                if (filled($value) && ! Money::isValid($value)) {
+                    $fail('Type an amount like 150 or 150.00.');
+                }
+            }],
             'phone' => ['nullable', 'string', 'max:30'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'manager_id' => ['nullable', 'exists:users,id', Rule::notIn([$user?->id])],
@@ -121,6 +127,7 @@ class UserController extends Controller
             'roles.required' => 'Pick at least one role.',
         ]);
         $data['email'] = Str::lower($data['email']);
+        $data['hourly_cost'] = filled($data['hourly_cost'] ?? null) ? Money::parse($data['hourly_cost']) : null;
         $data['is_active'] = $request->boolean('is_active');
         $data['password'] = $data['password'] ?? null;
 

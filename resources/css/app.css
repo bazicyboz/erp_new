@@ -134,3 +134,9 @@ input[type=date] { font: 15px Inter, sans-serif; min-height: 42px; padding: 0 10
     .auth { grid-template-columns: 1fr; }
     .auth .brand { display: none; }
 }
+
+/* Projects */
+.matrix input.hrs { width: 64px; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.matrix th.c, .matrix td.c { width: 72px; }
+.inline-add { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; margin-top: 12px; }
+.btn.sm { min-height: 30px; padding: 2px 10px; font-size: 13px; }

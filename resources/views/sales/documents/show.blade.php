@@ -9,7 +9,8 @@
             <div class="note">{{ $doc->typeLabel() }} for <a href="{{ route('sales.customers.show', $doc->customer) }}">{{ $doc->customer->name }}</a> · {{ $doc->issue_date->format('j F Y') }}
                 @if ($doc->due_date) · due {{ $doc->due_date->format('j M Y') }}@endif
                 @if ($doc->valid_until) · valid until {{ $doc->valid_until->format('j M Y') }}@endif
-                @if ($doc->reference) · {{ $doc->type === 'credit_note' ? 'for' : 'ref' }} {{ $doc->reference }}@endif</div>
+                @if ($doc->reference) · {{ $doc->type === 'credit_note' ? 'for' : 'ref' }} {{ $doc->reference }}@endif
+                @if ($doc->project) · project @can('projects.view')<a href="{{ route('projects.show', $doc->project) }}">{{ $doc->project->code }}</a>@else{{ $doc->project->code }}@endcan @endif</div>
         </div>
         <div class="row">
             @if (! $doc->isDraft() || $doc->type === 'quotation')

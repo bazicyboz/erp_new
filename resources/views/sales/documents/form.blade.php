@@ -42,6 +42,16 @@
                 <span class="hint">Sets the emirate on the VAT return for 5% lines</span>
             </label>
             <x-field name="reference" label="Customer PO or reference (optional)" :value="$doc->reference" />
+            @if ($projects->isNotEmpty())
+                <label class="field"><span>Project (optional)</span>
+                    <select name="project_id" id="project">
+                        <option value="">No project</option>
+                        @foreach ($projects as $p)<option value="{{ $p->id }}" data-customer="{{ $p->customer_id }}" @selected((string) old('project_id', $doc->project_id) === (string) $p->id)>{{ $p->code }} · {{ $p->name }}</option>@endforeach
+                    </select>
+                    <span class="hint">Counts this {{ $type === 'quotation' ? 'quotation' : 'invoice' }} toward the project's income</span>
+                    @error('project_id')<span class="error">{{ $message }}</span>@enderror
+                </label>
+            @endif
         </div>
 
         <section class="box scroll">
@@ -142,5 +152,20 @@
         });
         recalc();
     })();
+    </script>
+    <script>
+        (() => {
+            const customer = document.getElementById('customer'), project = document.getElementById('project');
+            if (!customer || !project) return;
+            const sync = () => {
+                for (const o of project.options) {
+                    if (!o.value) continue;
+                    o.hidden = o.dataset.customer !== customer.value;
+                    if (o.hidden && o.selected) project.value = '';
+                }
+            };
+            customer.addEventListener('change', sync);
+            sync();
+        })();
     </script>
 </x-app-layout>

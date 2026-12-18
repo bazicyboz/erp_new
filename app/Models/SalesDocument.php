@@ -52,6 +52,11 @@ class SalesDocument extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(SalesDocumentLine::class)->orderBy('line_no');

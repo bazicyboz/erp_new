@@ -21,7 +21,7 @@ class User extends Authenticatable
     protected $attributes = ['is_active' => true];
 
     protected $fillable = [
-        'name', 'email', 'password', 'employee_code', 'job_title', 'phone',
+        'name', 'email', 'password', 'employee_code', 'job_title', 'hourly_cost', 'phone',
         'department_id', 'manager_id', 'is_active',
     ];
 
@@ -32,6 +32,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'hourly_cost' => 'integer',
         ];
     }
 

@@ -14,7 +14,7 @@ return [
 
     // Modules in build order. "phase" matches the build plan doc.
     'modules' => [
-        'projects' => ['label' => 'Projects & timesheets', 'phase' => 4, 'summary' => 'Projects, tasks, weekly timesheets with approval, billable hours and project profit.'],
+        'projects' => ['label' => 'Projects & timesheets', 'phase' => 4, 'route' => 'projects.home', 'summary' => 'Projects, tasks, weekly timesheets with approval, billable hours and project profit.'],
         'sales' => ['label' => 'Sales & invoices', 'phase' => 3, 'route' => 'sales.overview', 'summary' => 'Customers, quotations, VAT invoices with QR-ready layout, credit notes and receivables.'],
         'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'summary' => 'Suppliers, purchase orders with approval limits, bills, reverse-charge VAT and staff expense claims.'],
         'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'route' => 'accounting.overview', 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
@@ -33,8 +33,8 @@ return [
             'audit.view' => 'See the audit log',
         ],
         'Projects & timesheets' => [
-            'projects.view' => 'See projects',
-            'projects.manage' => 'Create and change projects',
+            'projects.view' => 'See projects, their profit and the hours report',
+            'projects.manage' => 'Create and change projects, and bill approved hours',
             'timesheets.submit' => 'Fill in own timesheet',
             'timesheets.approve' => 'Approve timesheets',
         ],
@@ -102,6 +102,7 @@ return [
         'customer_payment' => ['label' => 'Customer payment', 'prefix' => 'RCPT'],
         'credit_note' => ['label' => 'Credit note', 'prefix' => 'CN'],
         'quotation' => ['label' => 'Quotation', 'prefix' => 'QT'],
+        'project' => ['label' => 'Project', 'prefix' => 'PRJ', 'include_year' => false, 'padding' => 4],
         'purchase_order' => ['label' => 'Purchase order', 'prefix' => 'PO'],
         'supplier_bill' => ['label' => 'Supplier bill', 'prefix' => 'BILL'],
         'expense_claim' => ['label' => 'Expense claim', 'prefix' => 'EXP'],

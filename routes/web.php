@@ -16,6 +16,11 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Projects\BillingController;
+use App\Http\Controllers\Projects\HomeController as ProjectsHomeController;
+use App\Http\Controllers\Projects\HoursReportController;
+use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\TimesheetController;
 use App\Http\Controllers\Sales\CreditNoteController;
 use App\Http\Controllers\Sales\CustomerController;
 use App\Http\Controllers\Sales\InvoiceController;
@@ -38,6 +43,43 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/account', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/account/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    Route::prefix('projects')->name('projects.')->group(function () {
+        Route::get('/', ProjectsHomeController::class)->name('home');
+
+        Route::middleware('permission:timesheets.submit')->group(function () {
+            Route::get('timesheet', [TimesheetController::class, 'mine'])->name('timesheet');
+            Route::put('timesheet', [TimesheetController::class, 'save'])->name('timesheet.save');
+            Route::post('timesheets/{timesheet}/recall', [TimesheetController::class, 'recall'])->name('timesheets.recall');
+        });
+        Route::get('timesheets/{timesheet}', [TimesheetController::class, 'show'])->name('timesheets.show');
+
+        Route::middleware('permission:timesheets.approve')->group(function () {
+            Route::get('approvals', [TimesheetController::class, 'approvals'])->name('approvals');
+            Route::post('timesheets/{timesheet}/approve', [TimesheetController::class, 'approve'])->name('timesheets.approve');
+            Route::post('timesheets/{timesheet}/reject', [TimesheetController::class, 'reject'])->name('timesheets.reject');
+            Route::post('timesheets/{timesheet}/unapprove', [TimesheetController::class, 'unapprove'])->name('timesheets.unapprove');
+        });
+
+        Route::middleware('permission:projects.manage')->group(function () {
+            Route::get('new', [ProjectController::class, 'create'])->name('create');
+            Route::post('list', [ProjectController::class, 'store'])->name('store');
+            Route::get('{project}/edit', [ProjectController::class, 'edit'])->whereNumber('project')->name('edit');
+            Route::put('{project}', [ProjectController::class, 'update'])->whereNumber('project')->name('update');
+            Route::post('{project}/tasks', [ProjectController::class, 'storeTask'])->whereNumber('project')->name('tasks.store');
+            Route::post('{project}/tasks/{task}/toggle', [ProjectController::class, 'toggleTask'])->whereNumber('project')->name('tasks.toggle');
+            Route::middleware('permission:invoices.create')->group(function () {
+                Route::get('{project}/bill', [BillingController::class, 'create'])->whereNumber('project')->name('bill');
+                Route::post('{project}/bill', [BillingController::class, 'store'])->whereNumber('project')->name('bill.store');
+            });
+        });
+
+        Route::middleware('permission:projects.view')->group(function () {
+            Route::get('list', [ProjectController::class, 'index'])->name('index');
+            Route::get('hours', HoursReportController::class)->name('hours');
+            Route::get('{project}', [ProjectController::class, 'show'])->whereNumber('project')->name('show');
+        });
+    });
 
     Route::prefix('accounting')->name('accounting.')->group(function () {
         Route::middleware('permission:accounting.view')->group(function () {

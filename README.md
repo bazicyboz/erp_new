@@ -13,7 +13,12 @@ trial balance, account ledgers and the VAT 201 return by emirate with a CSV down
 UAE tax invoices you can print or save as PDF, credit notes, customer payments set against invoices, a statement
 per customer and an aged list of who owes what. Every invoice, credit note and payment posts to the books.
 
-**Next phases:** 4 Projects & timesheets, 5 Purchases & expenses, 6 HR & payroll.
+**Phase 4: Projects & timesheets.** Projects per customer (time and materials, fixed price or internal) with
+tasks, team members and their own hourly rates, a weekly timesheet for everyone, approval by project leads,
+approved hours billed onto a draft invoice in one step, profit per project from invoices less labour cost, and
+an hours report by person and month.
+
+**Next phases:** 5 Purchases & expenses, 6 HR & payroll.
 The modules show as "Phase N" in the menu until they are built. The full plan is in the "Company ERP on Laravel" doc.
 
 ## Stack
@@ -93,8 +98,8 @@ cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
   && php artisan migrate --force && php artisan db:seed --force && php artisan optimize
 ```
 
-`db:seed` is safe to run again. It adds new permissions and document numbers, and never changes the chart of
-accounts or roles you edited.
+`db:seed` is safe to run again. It adds new permissions and document numbers (such as `PRJ` for projects), and
+never changes the chart of accounts or roles you edited.
 
 ## How the books work
 
@@ -124,6 +129,21 @@ accounts or roles you edited.
 - Printed invoices say "Tax Invoice" and carry both TRNs, the date, the place of supply, and VAT per line.
   Use the browser's print dialog to save a PDF. FTA e-invoicing (due from July 2027) is a later phase.
 
+## How projects and timesheets work
+
+- Everyone fills in one timesheet per week, Monday to Sunday, in hours (`7.5`, `7,5` and `7:30` all work). A day
+  can't go over 24 hours, and you can only book to planned or active projects you're on (or that have no team set).
+- **Send for approval** locks the week. You can take it back until it's approved. A project lead or the Director
+  approves it or sends it back with a note. Nobody approves their own week except the Director.
+- Only approved hours count for cost, profit and billing. An approved week can be reopened until its hours are billed.
+- **Bill hours** on a time and materials project puts approved, billable, unbilled hours up to a date onto a draft
+  invoice, one line per task and rate. The rate is the person's rate on the project, or else the project's rate.
+  Deleting that draft or voiding the invoice frees the hours to be billed again.
+- Profit is invoices issued for the project (less credit notes, before VAT) minus approved hours times each
+  person's cost per hour, set on their user record. Fixed-price projects also show how much of the contract is left.
+- Hours don't post to the books. Labour cost already reaches them through payroll, so the project view is for
+  management only.
+
 ## Roles
 
 | Role | Can do |
@@ -131,7 +151,7 @@ accounts or roles you edited.
 | Director | Everything. This role can't be edited, and the last active Director can't be removed. |
 | Finance | Accounts, VAT, invoices, credit notes, customer payments, purchases, approves expenses and payroll |
 | HR | Users and staff records, approves leave, prepares payroll |
-| Project Lead | Projects, approves timesheets, leave and expenses for their team |
+| Project Lead | Projects, tasks and teams, approves timesheets, leave and expenses for their team |
 | Sales | Customers, quotations, and creating and issuing invoices |
 | Staff | Own timesheet, leave and expense claims |
 
