@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Project;
 use App\Models\SalesDocument;
 use App\Models\TaxCode;
 use App\Services\Sales;
@@ -50,7 +51,7 @@ abstract class DocumentController extends Controller
     public function show(SalesDocument $document): View
     {
         $this->assertType($document);
-        $document->load(['customer', 'lines.account', 'lines.taxCode', 'related', 'creditNotes', 'allocations.payment', 'journalEntry', 'creator']);
+        $document->load(['customer', 'project', 'lines.account', 'lines.taxCode', 'related', 'creditNotes', 'allocations.payment', 'journalEntry', 'creator']);
 
         return view('sales.documents.show', ['doc' => $document, 'routes' => $this->routes, 'company' => Company::current()]);
     }
@@ -156,6 +157,7 @@ abstract class DocumentController extends Controller
             'routes' => $this->routes,
             'lines' => array_values($lines),
             'customers' => $customers,
+            'projects' => Project::whereNotNull('customer_id')->where(fn ($q) => $q->open()->orWhere('id', $doc->project_id))->orderBy('code')->get(['id', 'code', 'name', 'customer_id']),
             'incomeAccounts' => $incomeAccounts,
             'taxCodes' => TaxCode::where('is_active', true)->where('direction', 'sales')->orderBy('code')->get(),
             'company' => Company::current(),
@@ -166,6 +168,7 @@ abstract class DocumentController extends Controller
     {
         return $request->validate([
             'customer_id' => ['required', Rule::exists('customers', 'id')],
+            'project_id' => ['nullable', Rule::exists('projects', 'id')->where('customer_id', $request->input('customer_id'))],
             'issue_date' => ['required', 'date'],
             'supply_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
@@ -173,7 +176,7 @@ abstract class DocumentController extends Controller
             'emirate' => ['nullable', Rule::in(config('erp.emirates'))],
             'reference' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:2000'],
-        ], [], ['customer_id' => 'customer']);
+        ], ['project_id.exists' => 'Pick a project for this customer, or leave it empty.'], ['customer_id' => 'customer']);
     }
 
     /** Read the typed lines, skip empty ones and turn prices into fils. */

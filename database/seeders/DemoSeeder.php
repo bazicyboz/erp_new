@@ -58,5 +58,8 @@ class DemoSeeder extends Seeder
             'invoice_terms' => 'Please quote the invoice number with your payment. Late payments may pause ongoing work.',
         ]);
         $this->call(DemoAccountingSeeder::class);
+        $this->call(DemoProjectsSeeder::class);
+        $this->call(DemoPurchasesSeeder::class);
+        $this->call(DemoHrSeeder::class);
     }
 }

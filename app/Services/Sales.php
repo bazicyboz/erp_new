@@ -9,6 +9,7 @@ use App\Models\CustomerPayment;
 use App\Models\NumberSeries;
 use App\Models\SalesDocument;
 use App\Models\TaxCode;
+use App\Models\TimesheetEntry;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
@@ -95,6 +96,9 @@ class Sales
                 'reference' => $header['reference'] ?? null,
                 'notes' => $header['notes'] ?? null,
             ]);
+            if (array_key_exists('project_id', $header)) {
+                $doc->project_id = $header['project_id'] ?: null;
+            }
             if ($type === 'quotation' && ! $doc->number) {
                 $doc->number = NumberSeries::take('quotation');
             }
@@ -117,6 +121,7 @@ class Sales
         }
         DB::transaction(function () use ($doc) {
             SalesDocument::where('related_id', $doc->id)->update(['related_id' => null]);
+            TimesheetEntry::where('sales_document_id', $doc->id)->update(['sales_document_id' => null]);
             $doc->delete();
         });
     }
@@ -192,7 +197,7 @@ class Sales
             $lines = $this->priceLines(array_map(fn ($r) => ['quantity' => number_format($r['quantity'], 3, '.', '')] + $r, $rows));
 
             $note = new SalesDocument([
-                'type' => 'credit_note', 'status' => 'issued', 'customer_id' => $invoice->customer_id,
+                'type' => 'credit_note', 'status' => 'issued', 'customer_id' => $invoice->customer_id, 'project_id' => $invoice->project_id,
                 'issue_date' => $date, 'emirate' => $invoice->emirate, 'reference' => $invoice->number,
                 'notes' => $reason, 'related_id' => $invoice->id, 'created_by' => $user?->id,
             ]);
@@ -242,6 +247,7 @@ class Sales
                 throw ValidationException::withMessages(['document' => 'This invoice has payments or credit notes against it. Raise a credit note for what is left instead.']);
             }
             $this->ledger->reverse($doc->journalEntry, $date, $user, 'Invoice voided: '.$reason);
+            TimesheetEntry::where('sales_document_id', $doc->id)->update(['sales_document_id' => null]);
             $doc->forceFill(['status' => 'void', 'voided_at' => Carbon::parse($date)->startOfDay(), 'void_reason' => $reason])->save();
 
             return $doc;
