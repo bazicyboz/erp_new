@@ -52,9 +52,16 @@
                 <x-field name="purchase_approval_limit" label="Approval limit for purchase orders (AED, before VAT)" :value="($company->purchase_approval_limit ?? 500000) === 0 ? '0' : \App\Support\Money::input($company->purchase_approval_limit ?? 500000)" inputmode="decimal" hint="Orders up to this amount are approved when sent. Larger ones need someone with approval rights. 0 means every order needs approval." :disabled="!$canEdit" />
             </section>
             <section class="box grid" style="gap:14px">
-                <h2 style="margin:0">Payroll (WPS)</h2>
+                <h2 style="margin:0">Payroll and leave</h2>
                 <x-field name="mohre_employer_id" label="MOHRE employer ID" :value="$company->mohre_employer_id" inputmode="numeric" maxlength="13" hint="13 digits. Goes at the start of every salary file name." :disabled="!$canEdit" />
                 <x-field name="wps_bank_routing_code" label="Bank or exchange routing code" :value="$company->wps_bank_routing_code" inputmode="numeric" maxlength="9" hint="9 digits, from the bank that runs your WPS." :disabled="!$canEdit" />
+                <label class="field"><span>Count leave days as</span>
+                    <select name="leave_day_basis" @disabled(!$canEdit)>
+                        <option value="calendar" @selected(old('leave_day_basis', $company->leave_day_basis) === 'calendar')>Calendar days, as the Labour Law does (30 a year)</option>
+                        <option value="working" @selected(old('leave_day_basis', $company->leave_day_basis) === 'working')>Working days, Monday to Friday without holidays</option>
+                    </select>
+                    <span class="hint">Changes how new leave requests are counted. If you pick working days, staff contracts usually give 22 or more working days a year.</span>
+                </label>
             </section>
             <section class="box grid" style="gap:14px">
                 <h2 style="margin:0">Printed on invoices</h2>

@@ -38,6 +38,7 @@ class CompanyController extends Controller
             'vat_return_period' => ['required', Rule::in(['quarterly', 'monthly'])],
             'mohre_employer_id' => ['nullable', 'digits:13'],
             'wps_bank_routing_code' => ['nullable', 'digits:9'],
+            'leave_day_basis' => ['nullable', Rule::in(['calendar', 'working'])],
             'invoice_bank_details' => ['nullable', 'string', 'max:500'],
             'invoice_terms' => ['nullable', 'string', 'max:1000'],
             'purchase_approval_limit' => ['nullable', 'string', 'max:20'],
@@ -47,6 +48,7 @@ class CompanyController extends Controller
             'wps_bank_routing_code.digits' => 'The routing code is 9 digits.',
         ]);
         $data['vat_registered'] = $request->boolean('vat_registered');
+        $data['leave_day_basis'] = ($data['leave_day_basis'] ?? null) ?: (Company::current()->leave_day_basis ?? 'calendar');
 
         if (blank($data['purchase_approval_limit'] ?? null)) {
             unset($data['purchase_approval_limit']);

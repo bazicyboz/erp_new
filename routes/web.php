@@ -14,6 +14,11 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Hr\EmployeeController;
+use App\Http\Controllers\Hr\HolidayController;
+use App\Http\Controllers\Hr\HomeController as HrHomeController;
+use App\Http\Controllers\Hr\LeaveController;
+use App\Http\Controllers\Hr\PayrollController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Projects\BillingController;
@@ -246,6 +251,58 @@ Route::middleware(['auth', 'active'])->group(function () {
             }
             Route::get('payments', [SupplierPaymentController::class, 'index'])->name('payments.index');
             Route::get('payments/{payment}', [SupplierPaymentController::class, 'show'])->name('payments.show');
+        });
+    });
+
+    Route::prefix('hr')->name('hr.')->group(function () {
+        Route::get('/', HrHomeController::class)->name('home');
+
+        // Own leave and payslips.
+        Route::middleware('permission:leave.request')->group(function () {
+            Route::get('leave', [LeaveController::class, 'mine'])->name('leave.mine');
+            Route::post('leave', [LeaveController::class, 'store'])->name('leave.store');
+        });
+        Route::post('leave/{leave}/cancel', [LeaveController::class, 'cancel'])->name('leave.cancel');
+        Route::get('payslips', [PayrollController::class, 'mine'])->name('payslips.mine');
+        Route::get('payroll/{run}/payslips/{line}', [PayrollController::class, 'payslip'])->whereNumber(['run', 'line'])->name('payslips.show');
+
+        Route::middleware('permission:leave.approve')->group(function () {
+            Route::get('leave/approvals', [LeaveController::class, 'approvals'])->name('leave.approvals');
+            Route::post('leave/{leave}/approve', [LeaveController::class, 'approve'])->name('leave.approve');
+            Route::post('leave/{leave}/reject', [LeaveController::class, 'reject'])->name('leave.reject');
+        });
+
+        Route::get('holidays', [HolidayController::class, 'index'])->middleware('permission:leave.request|hr.view')->name('holidays.index');
+        Route::middleware('permission:hr.manage')->group(function () {
+            Route::post('holidays', [HolidayController::class, 'store'])->name('holidays.store');
+            Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy');
+            Route::get('staff/create', [EmployeeController::class, 'create'])->name('staff.create');
+            Route::post('staff', [EmployeeController::class, 'store'])->name('staff.store');
+            Route::get('staff/{employee}/edit', [EmployeeController::class, 'edit'])->name('staff.edit');
+            Route::put('staff/{employee}', [EmployeeController::class, 'update'])->name('staff.update');
+            Route::post('staff/{employee}/leave', [LeaveController::class, 'record'])->name('staff.leave');
+        });
+        Route::middleware('permission:hr.view')->group(function () {
+            Route::get('staff', [EmployeeController::class, 'index'])->name('staff.index');
+            Route::get('staff/{employee}', [EmployeeController::class, 'show'])->name('staff.show');
+        });
+
+        Route::middleware('permission:payroll.run')->group(function () {
+            Route::post('payroll', [PayrollController::class, 'store'])->name('payroll.store');
+            Route::post('payroll/{run}/refresh', [PayrollController::class, 'refresh'])->name('payroll.refresh');
+            Route::get('payroll/{run}/lines/{line}/edit', [PayrollController::class, 'editLine'])->name('payroll.lines.edit');
+            Route::put('payroll/{run}/lines/{line}', [PayrollController::class, 'updateLine'])->name('payroll.lines.update');
+            Route::delete('payroll/{run}', [PayrollController::class, 'destroy'])->name('payroll.destroy');
+        });
+        Route::middleware('permission:payroll.approve')->group(function () {
+            Route::post('payroll/{run}/approve', [PayrollController::class, 'approve'])->name('payroll.approve');
+            Route::post('payroll/{run}/reopen', [PayrollController::class, 'reopen'])->name('payroll.reopen');
+        });
+        Route::post('payroll/{run}/pay', [PayrollController::class, 'pay'])->middleware('permission:payments.make')->name('payroll.pay');
+        Route::middleware('permission:payroll.run|payroll.approve|payments.make')->group(function () {
+            Route::get('payroll', [PayrollController::class, 'index'])->name('payroll.index');
+            Route::get('payroll/{run}', [PayrollController::class, 'show'])->whereNumber('run')->name('payroll.show');
+            Route::get('payroll/{run}/wps', [PayrollController::class, 'sif'])->whereNumber('run')->name('payroll.sif');
         });
     });
 

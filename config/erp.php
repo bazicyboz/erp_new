@@ -18,7 +18,7 @@ return [
         'sales' => ['label' => 'Sales & invoices', 'phase' => 3, 'route' => 'sales.overview', 'summary' => 'Customers, quotations, VAT invoices with QR-ready layout, credit notes and receivables.'],
         'purchases' => ['label' => 'Purchases & expenses', 'phase' => 5, 'route' => 'purchases.home', 'summary' => 'Suppliers, purchase orders with an approval limit, supplier bills with reverse-charge VAT, payments and staff expense claims.'],
         'accounting' => ['label' => 'Accounting & VAT', 'phase' => 2, 'route' => 'accounting.overview', 'summary' => 'Chart of accounts, journals, bank accounts, P&L and balance sheet, VAT 201 return by emirate.'],
-        'hr' => ['label' => 'HR & payroll', 'phase' => 6, 'summary' => 'Staff records, UAE leave rules, monthly payroll, WPS SIF file and end-of-service gratuity.'],
+        'hr' => ['label' => 'HR & payroll', 'phase' => 6, 'route' => 'hr.home', 'summary' => 'Staff records, UAE leave rules, monthly payroll, WPS SIF file and end-of-service gratuity.'],
     ],
 
     // Permission groups shown on the roles screen.

@@ -23,8 +23,13 @@ standard and reverse-charge VAT, supplier payments, an aged list of who we owe, 
 receipt photos, approval and batch payment. Bills and approved claims can be set against a project, so its profit
 counts them.
 
-**Next phase:** 6 HR & payroll.
-The modules show as "Phase N" in the menu until they are built. The full plan is in the "Company ERP on Laravel" doc.
+**Phase 6: HR & payroll.** Staff records linked to users, with pay, WPS bank details and visa and ID expiry
+dates. Leave requests with approval by the manager or HR, balances under UAE Labour Law and public holidays.
+Monthly payroll with extra pay, deductions, advance recovery and unpaid leave, approval by someone other than
+the preparer, posting to the books, the WPS salary file (SIF), payslips, and end-of-service gratuity both as a
+monthly provision and as a final settlement.
+
+All six planned modules are built. The full plan is in the "Company ERP on Laravel" doc.
 
 ## Stack
 
@@ -106,7 +111,20 @@ cd ~/erp && git pull && composer install --no-dev --optimize-autoloader \
 `db:seed` is safe to run again. It adds new permissions and document numbers (such as `PRJ` for projects, and
 `PV` for supplier payments with the new `payments.make` permission for Finance), and never changes the chart of
 accounts or roles you edited. The Phase 5 migration adds the account 2120 Staff expense claims payable if your
-chart doesn't have one.
+chart doesn't have one. The Phase 6 migration adds the payroll accounts (1150 Employee advances, 2110 Salaries
+payable, 2300 End-of-service gratuity provision, 6010 Salaries, 6020 Allowances, 6030 Gratuity expense) the same way,
+or marks your own accounts with those codes for payroll.
+
+After the Phase 6 update, before the first payroll:
+
+1. Under Company settings, fill in the WPS employer ID (MOHRE establishment number) and the company's bank routing
+   code, and choose how leave days are counted.
+2. Under HR & payroll, Staff, add a record for each person. For people who joined before the app, set the opening
+   leave balance and the date it was counted on, so the app doesn't count their leave from their joining date.
+3. Add the year's public holidays under Holidays.
+4. The first approved payroll books the gratuity provision for everyone's service so far in one go. That is
+   expected. Check the amount with your accountant before you approve.
+5. Send the first WPS file to your bank as a test before you rely on it. Banks differ a little in what they accept.
 
 Expense claim receipts are kept in `storage/app/private/receipts`, outside `public_html`, so only signed-in people
 with the right permission can open them. Include that folder in your backups.
@@ -173,6 +191,36 @@ with the right permission can open them. Include that folder in your backups.
 - **Expense claims**: each line is one receipt with the total paid. Lines with VAT need a receipt photo or PDF, and
   the VAT is worked out from the total. Approving a claim posts it to the books, owed to the person under Staff
   expense claims payable. Finance then ticks approved claims and records one payment for them all.
+
+## How HR and payroll work
+
+- **Staff records** sit next to the user account. Pay is basic salary plus housing, transport and other fixed
+  allowances. Only HR and payroll see pay and bank details. Visa, Emirates ID and passport expiry dates show on
+  the staff list when they're within 60 days. Document numbers aren't stored.
+- **Leave**: staff ask on My leave, and their manager, their department's manager or HR approves. Nobody approves
+  their own except the Director. Annual leave follows UAE Labour Law: none in the first 6 months, then 2 days a
+  month, then the yearly allowance (30 days by default) from the first year on. Days are calendar days unless
+  Company settings says working days, which skips weekends and holidays. A request can't take annual leave below
+  zero, counting other requests still waiting. HR can also record leave that's already been approved, such as
+  sick leave. Leave in a month whose payroll is approved can't be changed.
+- **Payroll**: HR makes one run a month, and the app fills a line for everyone employed in that month. People who
+  join or leave mid-month are paid for their days out of 30. Unpaid leave is taken off at monthly pay ÷ 30 a day.
+  Extra pay and deductions need a note, and advances paid earlier are recovered as a deduction. **Refresh from
+  staff records** picks up changes before approval.
+- **Approval** is by Finance or the Director, never the person who prepared it, unless they're the Director.
+  Approving posts one entry dated the last day of the month: salaries, allowances and extra pay as expenses, less
+  deductions and advances recovered, owed to staff under Salaries payable. It also moves the gratuity provision to
+  match what everyone is owed at that date. **Reopen** reverses the entry if it hasn't been paid.
+- **Paying** records the bank payment, once the money has gone through WPS. It doesn't send money. **WPS file**
+  makes the SIF for the bank. It holds people paid through WPS, and it won't make one until every one of them has
+  a 14-digit personal number, a 9-digit routing code and a valid UAE IBAN.
+- **Gratuity** is worked out on basic salary: 21 days a year for the first 5 years and 30 days a year after, pro
+  rata, capped at 2 years' basic, with unpaid leave taken out of service. Nothing is paid under 1 year of service.
+  When someone leaves, their last payroll adds their gratuity and pays out their unused annual leave at basic ÷ 30.
+- **Payslips** open for staff under My payslips once the payroll is approved, and print to PDF from the browser.
+- **Not automatic yet**: sick leave beyond 15 days at half pay or unpaid (add a deduction on the payroll line),
+  a cap on leave carried over, and overtime. Check gratuity and final settlements with your accountant, as
+  contracts can differ from the law's defaults.
 
 ## Roles
 

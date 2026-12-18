@@ -19,6 +19,7 @@ class Company extends Model
             'fiscal_year_start_month' => 'integer',
             'books_locked_until' => 'date',
             'purchase_approval_limit' => 'integer',
+            'leave_day_basis' => 'string',
         ];
     }
 
